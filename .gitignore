@@ -1,0 +1,10 @@
+node_modules
+dist
+playwright-report
+test-results
+*.log
+.DS_Store
+
+# Internal planning document, not for the public repository
+Enterprise-IAM-Training-Lab-Engineering-Spec.md
+*.tsbuildinfo
