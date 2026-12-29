@@ -3,7 +3,7 @@
 ## Prepare a session
 
 1. Share the deployed link, or run `npm ci && npm run dev`.
-2. Suggested order: L01, L02, L03, L04, L05, L06, L07, L08, L09, L12, L11, L10.
+2. Suggested order: L01, L02, L03, L04, L05, L06, L07, L08, L09, L12, L13, L14, L15, L16, L11, L10. The switch tickets, N01 to N16, are a separate track and work best in number order.
 3. Guided mode shows live progress. Practice shows objectives and counts opened hints. Assessment shows the ticket only and can be closed once.
 
 Each exercise starts from the same seed, so two learners see identical data. **Reset** starts a new attempt and keeps earlier scores.
@@ -18,11 +18,11 @@ Results are stored in the learner's browser. They can export a file from Setting
 
 ## Add or edit an exercise
 
-1. Edit `src/curriculum/scenarios.ts`. The file is checked at start-up and by the tests.
+1. Edit `src/curriculum/scenarios.ts`, or `switchScenarios.ts` for the switch. The file is checked at start-up and by the tests.
 2. Pick a fixture from `FIXTURES` in `src/data/seed.ts`. For new story events, add an overlay in `src/data/fixtures/overlays.ts` and a fixture that uses it.
 3. Build objectives from the predicate ids in `src/domain/scenario/predicates.ts`. Weights must total 100.
 4. List the exercise in a module in `src/curriculum/modules.ts`.
-5. Add a correct run to `SOLUTIONS` in `tests/integration/scenarios.test.ts`, then run `npm run test`. The tests fail if an exercise cannot be completed or refers to something that does not exist.
+5. Add a correct run to `SOLUTIONS` in `tests/integration/scenarios.test.ts`, then run `npm run test`. For a switch ticket, the commands on its objectives are run as the test, and `tests/integration/switch.test.ts` also needs a web run. The tests fail if an exercise cannot be completed or refers to something that does not exist.
 
 Use only `example.org` logins and documentation address ranges.
 

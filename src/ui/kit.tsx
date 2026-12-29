@@ -2,12 +2,12 @@ import { useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNod
 import { Link, useSearchParams } from "react-router-dom";
 import { sourceById } from "../curriculum/sources";
 import type { Action } from "../domain/commands";
-import type { Account, Provider } from "../domain/contracts";
+import type { Provider } from "../domain/contracts";
 import type { LabError } from "../domain/errors";
 import { can, type Permission } from "../domain/permissions";
 import { activePersona, useLab } from "../app/store";
 
-export type Area = "lab" | "entra" | "google" | "soc";
+export type Area = "lab" | "entra" | "exchange" | "google" | "switch" | "soc";
 
 export const usePersona = (): string => useLab((s) => activePersona(s.lab, s.prefs.personaId));
 
@@ -114,18 +114,6 @@ export function ActionForm({ build, submit, danger, children, onDone, onCancel, 
   );
 }
 
-/** Button that opens an ActionForm in a dialog. */
-export function ActionButton({ label, title, submit, danger, build, children, onDone, small, wide, primary }: { label: string; title?: string; submit?: string; danger?: boolean; build: (data: FormData) => Action; children?: ReactNode; onDone?: (data: unknown) => void; small?: boolean; wide?: boolean; primary?: boolean }) {
-  const [open, setOpen] = useState(false);
-  const close = () => setOpen(false);
-  return (
-    <>
-      <button type="button" className={`btn${small ? " small" : ""}${primary ? " primary" : ""}`} onClick={() => setOpen(true)}>{label}</button>
-      {open && <Dialog title={title ?? label} onClose={close} variant={wide ? "wide" : ""}><ActionForm build={build} submit={submit ?? label} danger={danger} onCancel={close} onDone={(d) => { close(); onDone?.(d); }}>{children}</ActionForm></Dialog>}
-    </>
-  );
-}
-
 /** Button for an immediate, low-risk command. Refusals show as a notice. */
 export function QuickButton({ action, children, small = true, primary }: { action: Action; children: ReactNode; small?: boolean; primary?: boolean }) {
   const run = useLab((s) => s.run);
@@ -142,36 +130,8 @@ export const SelectField = ({ label, name, options, hint, ...rest }: { label: st
   <Field label={label} hint={hint}>{(p) => <select {...p} name={name} {...rest}>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}</Field>
 );
 export const Check = ({ label, ...rest }: { label: ReactNode } & React.InputHTMLAttributes<HTMLInputElement>) => <label className="check"><input type="checkbox" {...rest} /><span>{label}</span></label>;
-export const ReasonField = () => <Field label="Reason" hint="Recorded in the audit log. Use fictional details only.">{(p) => <textarea {...p} name="reason" required minLength={5} maxLength={500} />}</Field>;
 export const str = (d: FormData, k: string): string => { const v = d.get(k); return typeof v === "string" ? v : ""; };
 
-/** Search by login with the browser's own suggestion list. */
-export function AccountField({ provider, label, name, value, onPick, required = true }: { provider: Provider; label: string; name?: string; value?: string; onPick?: (a: Account | undefined) => void; required?: boolean }) {
-  const accounts = useLab((s) => s.lab.accounts);
-  const list = useId();
-  return (
-    <Field label={label} hint="Start typing a login, then choose from the list.">
-      {(p) => (
-        <>
-          <input {...p} name={name} list={list} defaultValue={value} required={required} autoComplete="off" onChange={(e) => onPick?.(findLogin(accounts, provider, e.target.value))} />
-          <datalist id={list}>{accounts.filter((a) => a.provider === provider).map((a) => <option key={a.id} value={a.login}>{a.displayName}</option>)}</datalist>
-        </>
-      )}
-    </Field>
-  );
-}
-export const findLogin = (accounts: Account[], provider: Provider, login: string): Account | undefined => accounts.find((a) => a.provider === provider && a.login === login.trim().toLowerCase());
-/** Account id for a typed login. An unknown login goes to the engine as is and is refused there. */
-export const useResolveLogin = (provider: Provider) => {
-  const accounts = useLab((s) => s.lab.accounts);
-  return (login: string): string => findLogin(accounts, provider, login)?.id ?? (login.trim() || "none");
-};
-
-export function Tabs({ tabs }: { tabs: [string, string][] }) {
-  const [params] = useSearchParams();
-  const current = params.get("tab") ?? tabs[0]![0];
-  return <nav className="tabs" aria-label="Sections of this page">{tabs.map(([id, label]) => <Link key={id} to={`?tab=${id}`} replace aria-current={id === current ? "true" : undefined}>{label}</Link>)}</nav>;
-}
 export const useTab = (fallback: string): string => useSearchParams()[0].get("tab") ?? fallback;
 
 /** Shows children only when the persona's active roles include the read permission. */

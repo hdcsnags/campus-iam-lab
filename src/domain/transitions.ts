@@ -7,13 +7,15 @@ import type { Handler, HandlerMap } from "./handler";
 import { directoryHandlers } from "./directory";
 import { entraHandlers } from "./entra/handlers";
 import { googleHandlers } from "./google/handlers";
+import { exchangeHandlers } from "./exchange/handlers";
+import { switchHandlers } from "./switch/handlers";
 import { labHandlers } from "./scenario/handlers";
 
 export type Result =
   | { ok: true; state: LabState; message: string; data?: unknown; replayed?: boolean }
   | { ok: false; state: LabState; error: LabError; replayed?: boolean };
 
-const HANDLERS: HandlerMap = { ...directoryHandlers, ...entraHandlers, ...googleHandlers, ...labHandlers };
+const HANDLERS: HandlerMap = { ...directoryHandlers, ...entraHandlers, ...googleHandlers, ...exchangeHandlers, ...switchHandlers, ...labHandlers };
 /** Learner bookkeeping would drown out administrative actions in the audit trail. */
 const UNAUDITED: ReadonlySet<ActionType> = new Set(["ticket.update"]);
 
@@ -21,13 +23,15 @@ const providerOf = (state: LabState, a: Action): AuditEvent["provider"] => {
   if ("provider" in a) return a.provider;
   if ("accountId" in a) return state.accounts.find((x) => x.id === a.accountId)?.provider ?? "lab";
   if ("groupId" in a) return state.groups.find((x) => x.id === a.groupId)?.provider ?? "lab";
+  if (/^mail/.test(a.type)) return "exchange";
+  if (/^switch\./.test(a.type)) return "switch";
   if (/^(pim|ca)\./.test(a.type)) return "entra";
   if (/^(rule|alert|ou|grant)\./.test(a.type)) return "google";
   return "lab";
 };
 const targetsOf = (a: Action): string[] => {
   const out: string[] = [];
-  for (const k of ["accountId", "groupId", "ouId", "grantId", "targetId", "eligibleId", "requestId", "activationId", "assignmentId", "policyId", "ruleId", "alertId", "batchId", "evidenceId"]) {
+  for (const k of ["accountId", "groupId", "ouId", "grantId", "targetId", "eligibleId", "requestId", "activationId", "assignmentId", "policyId", "ruleId", "alertId", "batchId", "mailboxId", "evidenceId"]) {
     const v = (a as Record<string, unknown>)[k];
     if (typeof v === "string") out.push(v);
   }

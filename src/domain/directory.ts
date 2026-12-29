@@ -1,6 +1,7 @@
 /** Account and group commands shared by both providers. Each command touches one provider only. */
 import type { Account, EventRow, Group, LabState, Session } from "./contracts";
 import { DomainError } from "./errors";
+import { validAddress } from "./exchange/handlers";
 import { getAccount, getGroup, nextId, patch, type HandlerMap } from "./handler";
 import { canManageGroup, memberIds, requirePermission } from "./permissions";
 import { ms } from "./time";
@@ -122,7 +123,7 @@ export const directoryHandlers: Pick<HandlerMap,
   },
 
   "group.create": (state, a, { actorId }) => {
-    requirePermission(state, actorId, a.provider, a.roleAssignable ? "groups:manageRoleAssignable" : "groups:create");
+    requirePermission(state, actorId, a.provider, a.kind === "distribution" ? "exchange:recipients" : a.roleAssignable ? "groups:manageRoleAssignable" : "groups:create");
     if ((a.provider === "google") !== (a.kind === "google")) throw new DomainError("WRONG_PROVIDER", "That group type belongs to the other platform.");
     if (state.groups.some((g) => g.provider === a.provider && g.name.toLowerCase() === a.name.toLowerCase())) {
       throw new DomainError("DUPLICATE_NAME", "A group with that name already exists.");
@@ -130,11 +131,16 @@ export const directoryHandlers: Pick<HandlerMap,
     if (a.roleAssignable && (a.provider !== "entra" || a.membershipType !== "assigned")) {
       throw new DomainError("ROLE_ASSIGNABLE_TYPE", "A role-assignable group must be an Entra security or Microsoft 365 group with assigned membership.", "Dynamic rules could grant a directory role to anyone whose attributes change.");
     }
+    if ((a.kind === "distribution") !== (a.email !== undefined) || (a.kind === "distribution" && (a.membershipType !== "assigned" || a.roleAssignable))) throw new DomainError("INVALID_COMMAND", "A distribution list needs an email address and assigned members.");
+    if (a.email) {
+      const email = validAddress(a.email);
+      if (state.groups.some((g) => g.email === email) || state.mailboxes.some((m) => m.address === email || m.aliases.includes(email))) throw new DomainError("DUPLICATE_NAME", `${email} is already in use.`);
+    }
     if ((a.membershipType === "dynamic") !== (a.dynamicFilter !== undefined)) throw new DomainError("INVALID_COMMAND", "A dynamic group needs one rule, and an assigned group has none.");
     if (a.membershipType === "dynamic" && a.provider !== "entra") throw new DomainError("DYNAMIC_GROUP", "The lab models dynamic membership for Entra groups only.");
     const [s, groupId] = nextId(state, a.provider === "entra" ? "eg-new" : "gg-new");
     const { type: _type, ...fields } = a;
-    const group: Group = { id: groupId, ...fields, memberAccountIds: [], ownerAccountIds: [] };
+    const group: Group = { id: groupId, ...fields, memberAccountIds: [], ownerAccountIds: [...(a.kind === "distribution" ? state.accounts.filter((x) => x.personId === actorId && x.provider === "entra").map((x) => x.id) : [])] };
     return { state: { ...s, groups: [...s.groups, group] }, message: `${a.name} was created.`, targetIds: [groupId], data: groupId, changed: ["group"] };
   },
 

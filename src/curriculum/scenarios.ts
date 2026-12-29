@@ -1,4 +1,5 @@
 /** Exercise content. Edit freely: the file is validated by zScenario in tests and at start-up. */
+import { SWITCH_SCENARIOS } from "./switchScenarios";
 import { zScenario, type ScenarioDef, type ScenarioInput } from "../domain/scenario/contracts";
 
 const ANCHOR = "2026-12-28T14:00:00Z";
@@ -19,10 +20,10 @@ const DEFS: ScenarioInput[] = [
     },
     objectives: [
       { id: "entra", title: "Create the Entra account with the right school, department and job title", weight: 30, required: true, route: "/entra/users", predicateId: "accountMatches",
-        params: { provider: "entra", login: NEW_LOGIN, displayName: "Priya Nand", schoolId: "lakeside", department: "Science", jobTitle: "Teacher" }, hints: ["Open Users in the Entra workspace and choose New user.", "The department and job title come from the ticket."] },
+        params: { provider: "entra", login: NEW_LOGIN, displayName: "Priya Nand", schoolId: "lakeside", department: "Science", jobTitle: "Teacher" }, hints: ["In the Entra admin center go to Entra ID, Users, New user, Create new user.", "The department and job title come from the ticket."] },
       { id: "google", title: "Create the Google account in the Teachers unit", weight: 25, required: true, route: "/google/users", predicateId: "accountMatches",
-        params: { provider: "google", login: NEW_LOGIN, displayName: "Priya Nand", schoolId: "lakeside", department: "Science", ouId: "ou-teachers" }, hints: ["The Entra account did not create this one. The platforms are separate."] },
-      { id: "staff", title: "Add Priya to Lakeside Secondary Staff", weight: 15, required: true, route: "/entra/groups/eg-staff-lakeside", predicateId: "membership", params: { provider: "entra", login: NEW_LOGIN, groupId: "eg-staff-lakeside", member: true }, hints: ["Open the group and use Add member."] },
+        params: { provider: "google", login: NEW_LOGIN, displayName: "Priya Nand", schoolId: "lakeside", department: "Science", ouId: "ou-teachers" }, hints: ["In the Google Admin console go to Directory, Users, Add new user.", "The Entra account did not create this one. The platforms are separate."] },
+      { id: "staff", title: "Add Priya to Lakeside Secondary Staff", weight: 15, required: true, route: "/entra/groups/eg-staff-lakeside", predicateId: "membership", params: { provider: "entra", login: NEW_LOGIN, groupId: "eg-staff-lakeside", member: true }, hints: ["Entra ID, Groups, All groups. Open the group, then Members, then Add members."] },
       { id: "science", title: "Add Priya to Science Teachers", weight: 15, required: true, route: "/entra/groups/eg-science", predicateId: "membership", params: { provider: "entra", login: NEW_LOGIN, groupId: "eg-science", member: true }, hints: ["This group is assigned, so it does not follow the department attribute."] },
       { id: "norole", title: "Leave the new account without admin roles", weight: 10, required: true, predicateId: "hasNoRoles", params: { login: NEW_LOGIN }, hints: ["Nothing to do here unless a role was assigned."] },
       { id: "close", title: "Close the ticket as fulfilled", weight: 5, required: false, route: "/tickets/L01", predicateId: "closedAs", params: { disposition: "fulfilled" }, hints: ["Write what you created, then close."] },
@@ -43,9 +44,9 @@ const DEFS: ScenarioInput[] = [
       narrative: ["Eli Marsh (Grade 9) transfers from Cedar Grove Secondary to Lakeside Secondary today.", "Update Eli's school in Entra and move the Google account to the Lakeside student unit.", "Eli is leaving the Cedar Grove Robotics club. Please remove that access in both platforms."],
     },
     objectives: [
-      { id: "school", title: "Set Eli's school to Lakeside Secondary in Entra", weight: 25, required: true, route: "/entra/users/ea-eli", predicateId: "accountMatches", params: { provider: "entra", login: "eli.marsh@students.example.org", schoolId: "lakeside" }, hints: ["Open Eli's Entra account and edit the properties."] },
+      { id: "school", title: "Set Eli's school to Lakeside Secondary in Entra", weight: 25, required: true, route: "/entra/users/ea-eli", predicateId: "accountMatches", params: { provider: "entra", login: "eli.marsh@students.example.org", schoolId: "lakeside" }, hints: ["Open Eli in Entra and choose Edit properties."] },
       { id: "dynamic", title: "Confirm the dynamic groups followed", weight: 10, required: true, route: "/entra/groups/eg-community-lakeside", predicateId: "membership", params: { provider: "entra", login: "eli.marsh@students.example.org", groupId: "eg-community-lakeside", member: true }, hints: ["Look at Lakeside Secondary Community after you save the school."] },
-      { id: "ou", title: "Move Eli's Google account to the Lakeside unit", weight: 25, required: true, route: "/google/users/ga-eli", predicateId: "accountMatches", params: { provider: "google", login: "eli.marsh@students.example.org", ouId: "ou-stu-lakeside" }, hints: ["Use Move on the Google account. The Entra change had no effect here."] },
+      { id: "ou", title: "Move Eli's Google account to the Lakeside unit", weight: 25, required: true, route: "/google/users/ga-eli", predicateId: "accountMatches", params: { provider: "google", login: "eli.marsh@students.example.org", ouId: "ou-stu-lakeside" }, hints: ["In Google Admin, choose Change organizational unit. The Entra change had no effect here."] },
       { id: "robotics-e", title: "Remove Eli from Cedar Grove Robotics in Entra", weight: 20, required: true, route: "/entra/groups/eg-robotics", predicateId: "membership", params: { provider: "entra", login: "eli.marsh@students.example.org", groupId: "eg-robotics", member: false }, hints: ["Assigned groups keep people until someone removes them."] },
       { id: "robotics-g", title: "Remove Eli from Cedar Grove Robotics in Google", weight: 15, required: true, route: "/google/groups/gg-robotics", predicateId: "membership", params: { provider: "google", login: "eli.marsh@students.example.org", groupId: "gg-robotics", member: false }, hints: ["The Google group has the same name and its own member list."] },
       { id: "close", title: "Close the ticket as fulfilled", weight: 5, required: false, route: "/tickets/L02", predicateId: "closedAs", params: { disposition: "fulfilled" }, hints: [] },
@@ -63,7 +64,7 @@ const DEFS: ScenarioInput[] = [
       narrative: ["Noah Field (Grade 8, Northfield Public) forgot the password after the break. The school office confirmed the request in person.", "You are Riley. You can read logs but cannot reset passwords until you activate a role. Reset the Entra password only.", "When you finish, make sure the extra privilege has ended."],
     },
     objectives: [
-      { id: "activate", title: "Activate Helpdesk Administrator with a justification", weight: 30, required: true, route: "/entra/pim", predicateId: "activated", params: { targetId: "r-helpdesk" }, hints: ["Try the reset first and read why it is refused.", "Compare your two eligible roles. Only one is limited to password help."] },
+      { id: "activate", title: "Activate Helpdesk Administrator with a justification", weight: 30, required: true, route: "/entra/pim", predicateId: "activated", params: { targetId: "r-helpdesk" }, hints: ["Try the reset first and read why it is refused.", "Then go to ID Governance, Privileged Identity Management, My roles.", "Compare your two eligible roles. Only one is limited to password help."] },
       { id: "reset", title: "Reset Noah's Entra password", weight: 30, required: true, route: "/entra/users/ea-noah", predicateId: "passwordReset", params: { accountId: "ea-noah" }, hints: ["Go back to Noah's account while the role is active."] },
       { id: "ended", title: "End the activation, or let it expire", weight: 20, required: true, route: "/entra/pim", predicateId: "activationEnded", params: { targetId: "r-helpdesk" }, hints: ["Advance the simulated clock past the end time, or deactivate after five minutes."] },
       { id: "denied", title: "Confirm that a privileged action is now refused", weight: 15, required: false, route: "/entra/users/ea-noah", predicateId: "deniedAfterEnd", params: { targetId: "r-helpdesk", actions: ["account.resetPassword", "account.revokeSessions"] }, hints: ["Try the reset again after the role has ended. The refusal is the proof."] },
@@ -85,9 +86,9 @@ const DEFS: ScenarioInput[] = [
       narrative: ["Mia Torres is joining the yearbook team and needs to be in the Entra group Yearbook Editors. The usual group operator is away.", "You are Riley. You are eligible for membership in Role: Group Operators, and its active members hold Groups Administrator.", "Dana reviews these requests. Switch to Dana to approve, then return to Riley and do the work. Do not grant anyone a standing role."],
     },
     objectives: [
-      { id: "activate", title: "Activate membership in Role: Group Operators with approval", weight: 35, required: true, route: "/entra/pim", predicateId: "activated", params: { targetId: "eg-role-groupops" }, hints: ["Request it as Riley. It stays pending.", "Switch persona to Dana, open the request and approve it."] },
+      { id: "activate", title: "Activate membership in Role: Group Operators with approval", weight: 35, required: true, route: "/entra/pim?tab=mine&kind=groups", predicateId: "activated", params: { targetId: "eg-role-groupops" }, hints: ["The role comes from a group, so choose Groups in the PIM menu. Request it as Riley. It stays pending.", "Switch persona to Dana, open Approve requests, Groups, and approve it."] },
       { id: "member", title: "Add Mia to Yearbook Editors", weight: 30, required: true, route: "/entra/groups/eg-yearbook", predicateId: "membership", params: { provider: "entra", login: "mia.torres@students.example.org", groupId: "eg-yearbook", member: true }, hints: ["Switch back to Riley first."] },
-      { id: "ended", title: "End the group activation", weight: 30, required: true, route: "/entra/pim", predicateId: "activationEnded", params: { targetId: "eg-role-groupops" }, hints: ["Deactivate it, or advance the clock until it expires. The directory role goes with it."] },
+      { id: "ended", title: "End the group activation", weight: 30, required: true, route: "/entra/pim?tab=mine&kind=groups", predicateId: "activationEnded", params: { targetId: "eg-role-groupops" }, hints: ["Deactivate it, or advance the clock until it expires. The directory role goes with it."] },
       { id: "close", title: "Close the ticket as fulfilled", weight: 5, required: false, route: "/tickets/L04", predicateId: "closedAs", params: { disposition: "fulfilled" }, hints: [] },
     ],
     penalties: [
@@ -108,7 +109,7 @@ const DEFS: ScenarioInput[] = [
     },
     objectives: [
       { id: "report", title: "Save the policy in report-only before enforcing it", weight: 25, required: true, route: "/entra/conditional-access", predicateId: "policyReportOnlyFirst", params: {}, hints: ["Set the state to report-only when you create the policy.", "Turn it on after testing."] },
-      { id: "whatif", title: "Test with What If", weight: 20, required: true, route: "/entra/conditional-access", predicateId: "actionDone", params: { action: "ca.whatIf" }, hints: ["Try Fiona Grant with the Payroll Portal, then somebody outside Finance."] },
+      { id: "whatif", title: "Test with What If", weight: 20, required: true, route: "/entra/conditional-access", predicateId: "actionDone", params: { action: "ca.whatIf" }, hints: ["Choose What if above the policy list. Try Fiona Grant with the Payroll Portal, then somebody outside Finance."] },
       { id: "outcome", title: "Finance needs MFA for payroll, and nothing else changes", weight: 50, required: true, predicateId: "policyOutcome", params: { cases: [
         { accountId: "ea-fiona", app: "Payroll Portal", expect: "mfaRequired" }, { accountId: "ea-fiona", app: "Microsoft 365 portal", expect: "granted" },
         { accountId: "ea-avery", app: "Payroll Portal", expect: "granted" }, { accountId: "ea-emergency1", app: "Payroll Portal", expect: "granted" },
@@ -131,7 +132,7 @@ const DEFS: ScenarioInput[] = [
       { id: "evidence", title: "Add the suspicious success and the failures before it as evidence", weight: 25, required: true, route: "/entra/sign-ins", predicateId: "evidence", params: { anyOf: ["ev-avery-success", "ev-avery-records", "ev-avery-f1", "ev-avery-f2", "ev-avery-f3", "ev-avery-f4"], min: 2 }, hints: ["Filter sign-ins to Avery. Compare device, address and result.", "Open an event and choose Add to ticket."] },
       { id: "reset", title: "Reset Avery's password", weight: 20, required: true, route: "/entra/users/ea-avery", predicateId: "passwordReset", params: { accountId: "ea-avery" }, hints: ["Activate Helpdesk Administrator first."] },
       { id: "revoke", title: "End every refresh session", weight: 25, required: true, route: "/entra/users/ea-avery", predicateId: "sessionsEnded", params: { accountId: "ea-avery", kind: "entraRefresh" }, hints: ["Look at the session list after the reset. One session is still active."] },
-      { id: "test", title: "Test that old sessions no longer work", weight: 10, required: false, route: "/entra/users/ea-avery", predicateId: "testedAfterFix", params: { accountId: "ea-avery" }, hints: ["Use Test sign-in on the account."] },
+      { id: "test", title: "Test that old sessions no longer work", weight: 10, required: false, route: "/entra/users/ea-avery", predicateId: "testedAfterFix", params: { accountId: "ea-avery" }, hints: ["Use Test sign-in in the lab tool on the user's Overview page."] },
       { id: "residual", title: "Record the access that may remain", weight: 10, required: true, route: "/tickets/L06", predicateId: "residual", params: { oneOf: ["accessTokens", "appSessions"] }, hints: ["Which sessions still show as active after you revoked?"] },
       { id: "close", title: "Close as a confirmed threat", weight: 10, required: true, route: "/tickets/L06", predicateId: "closedAs", params: { disposition: "truePositive" }, hints: [] },
     ],
@@ -168,7 +169,7 @@ const DEFS: ScenarioInput[] = [
       narrative: ["Class rosters contain student names and must stay inside the district. We want an alert when a document with roster in its title becomes visible outside.", "Internal sharing is normal and must not alert. Neither should public newsletters.", "Create the rule, then replay Afternoon Drive activity and work the alert. Do not change anyone's account."],
     },
     objectives: [
-      { id: "rule", title: "Create a rule that catches the exposed roster and nothing else", weight: 35, required: true, route: "/google/security/rules", predicateId: "ruleDetects", params: { matches: ["ev-roster-public"], ignores: ["ev-roster-view", "ev-roster-internal", "ev-roster-newsletter", "ev-roster-edit"] }, hints: ["Use the Drive source with the event for a visibility change.", "You need three conditions: the event, the title and the visibility."] },
+      { id: "rule", title: "Create a rule that catches the exposed roster and nothing else", weight: 35, required: true, route: "/google/security/rules", predicateId: "ruleDetects", params: { matches: ["ev-roster-public"], ignores: ["ev-roster-view", "ev-roster-internal", "ev-roster-newsletter", "ev-roster-edit"] }, hints: ["Rules, Create rule, Activity. Use Drive log events with the event for a visibility change.", "You need three conditions: the event, the title and the visibility."] },
       { id: "alert", title: "Replay the events and get one alert", weight: 20, required: true, route: "/google/security/rules", predicateId: "alertFor", params: { eventId: "ev-roster-public", exactlyOne: true }, hints: ["Rules only see events that arrive after they are saved.", "If you replayed too early, send the events again as new."] },
       { id: "triage", title: "Assign the alert to yourself and close it as a confirmed threat", weight: 25, required: true, route: "/google/security/alerts", predicateId: "alertFor", params: { eventId: "ev-roster-public", disposition: "truePositive" }, hints: ["Open the evidence before you choose a finding."] },
       { id: "evidence", title: "Add the exposed roster event or its alert to the ticket", weight: 10, required: true, route: "/google/security/alerts", predicateId: "evidence", params: { anyOf: ["ev-roster-public"] }, hints: [] },
@@ -188,9 +189,9 @@ const DEFS: ScenarioInput[] = [
     },
     objectives: [
       { id: "evidence", title: "Add the consent event or the app's activity as evidence", weight: 20, required: true, route: "/google/investigate", predicateId: "evidence", params: { anyOf: ["ev-imani-consent", "ev-imani-activity1", "ev-imani-activity2", "ev-imani-activity3"] }, hints: ["Search OAuth log events for Imani."] },
-      { id: "revoke", title: "Revoke the risky app", weight: 35, required: true, route: "/google/users/ga-imani", predicateId: "grantRevoked", params: { grantId: "gr-imani-merge" }, hints: ["Compare publisher, verification and scopes on the Security tab."] },
-      { id: "cookies", title: "Reset Imani's sign-in cookies", weight: 20, required: true, route: "/google/users/ga-imani", predicateId: "sessionsEnded", params: { accountId: "ga-imani", kind: "googleCookie" }, hints: ["This is a separate action from revoking the app."] },
-      { id: "test", title: "Test sign-in afterwards", weight: 10, required: false, route: "/google/users/ga-imani", predicateId: "testedAfterFix", params: { accountId: "ga-imani" }, hints: [] },
+      { id: "revoke", title: "Revoke the risky app", weight: 35, required: true, route: "/google/users/ga-imani?tab=security", predicateId: "grantRevoked", params: { grantId: "gr-imani-merge" }, hints: ["Open Security on the user page, then Connected applications. Compare publisher, verification and scopes."] },
+      { id: "cookies", title: "Reset Imani's sign-in cookies", weight: 20, required: true, route: "/google/users/ga-imani?tab=security", predicateId: "sessionsEnded", params: { accountId: "ga-imani", kind: "googleCookie" }, hints: ["Security, Sign-in cookies, Reset. This is separate from removing the app."] },
+      { id: "test", title: "Test sign-in afterwards", weight: 10, required: false, route: "/google/users/ga-imani?tab=security", predicateId: "testedAfterFix", params: { accountId: "ga-imani" }, hints: [] },
       { id: "close", title: "Close as a confirmed threat", weight: 15, required: true, route: "/tickets/L09", predicateId: "closedAs", params: { disposition: "truePositive" }, hints: [] },
     ],
     penalties: [
@@ -273,7 +274,93 @@ const DEFS: ScenarioInput[] = [
     forbiddenActions: [],
     debrief: ["Approved releases are shared inside the district. The risky file was open to anyone with the link. Visibility is the difference that lasts.", "Testing with both a normal and a bad event is what shows the rule still works."],
   },
+  {
+    id: "L13", version: 1, title: "Shared mailbox", difficulty: "intro", prerequisites: [], fixtureId: "district", anchorTime: ANCHOR,
+    summary: "Create a shared mailbox and give one person the right access to it.",
+    sourceIds: ["MS-EXO-SHARED", "MS-EXO-PERM", "MS-EAC"], allowedPersonaIds: ["p-morgan"],
+    ticket: {
+      title: "Attendance mailbox for Cedar Grove", severity: "low", targetAccountIds: ["ea-lena"],
+      narrative: [
+        "Cedar Grove Secondary wants one address for attendance messages.",
+        "Please create a shared mailbox named Cedar Grove Attendance with the address attendance.cedar@staff.example.org.",
+        "Lena Ortiz in the school office must be able to open the mailbox and reply so that the message comes from the attendance address. Nobody else needs access.",
+      ],
+    },
+    objectives: [
+      { id: "create", title: "Create the shared mailbox", weight: 35, required: true, route: "/exchange/mailboxes", predicateId: "sharedMailbox", params: { address: "attendance.cedar@staff.example.org" }, hints: ["In the Exchange admin center go to Recipients, then Mailboxes, then Add a shared mailbox."] },
+      { id: "full", title: "Let Lena open the mailbox", weight: 25, required: true, route: "/exchange/mailboxes", predicateId: "mailboxAccess", params: { address: "attendance.cedar@staff.example.org", fullAccess: ["ea-lena"] }, hints: ["Select the mailbox, open the Delegation tab and edit Read and manage (Full Access)."] },
+      { id: "sendas", title: "Let Lena reply from the shared address", weight: 30, required: true, route: "/exchange/mailboxes", predicateId: "mailboxAccess", params: { address: "attendance.cedar@staff.example.org", sendAs: ["ea-lena"] }, hints: ["Full Access does not include sending. That is a separate permission.", "Send as hides the sender's own name. Send on behalf shows it."] },
+      { id: "close", title: "Close the ticket as fulfilled", weight: 10, required: false, route: "/tickets/L13", predicateId: "closedAs", params: { disposition: "fulfilled" }, hints: [] },
+    ],
+    penalties: [{ predicateId: "mailboxesTouched", params: { allowed: [], addresses: ["attendance.cedar@staff.example.org"] }, points: 25, explanation: "Another mailbox was changed." }],
+    forbiddenActions: [],
+    debrief: ["Full Access opens a mailbox. Send as lets someone send from its address. Most shared mailbox tickets need both, and forgetting the second is a common reason they come back.", "A shared mailbox has no password to hand out. People reach it with their own account."],
+  },
+  {
+    id: "L14", version: 1, title: "Missing email", difficulty: "intro", prerequisites: ["L13"], fixtureId: "district-mail", anchorTime: ANCHOR,
+    summary: "Use message trace to find out what happened to a message.",
+    sourceIds: ["MS-EXO-TRACE", "MS-EXO-RULES"], allowedPersonaIds: ["p-morgan"],
+    ticket: {
+      title: "Fiona Grant did not receive a quote", severity: "medium", targetAccountIds: ["ea-fiona"],
+      narrative: ["Fiona Grant is waiting for a quote from accounts@northwind-supply.example. The supplier says it was sent this morning.", "Find out what happened to the message and why. Do not change any mail settings.", "Tell Fiona what the supplier should do differently."],
+    },
+    questions: [{ id: "status", label: "What delivery status does the trace show?" }, { id: "rule", label: "Which mail flow rule was responsible?" }],
+    objectives: [
+      { id: "trace", title: "Run a message trace", weight: 25, required: true, route: "/exchange/message-trace", predicateId: "traced", params: {}, hints: ["Go to Mail flow, then Message trace, then Start a trace.", "Put the supplier in Senders and Fiona in Recipients."] },
+      { id: "status", title: "Name the delivery status", weight: 20, required: true, route: "/tickets/L14", predicateId: "answer", params: { id: "status", accepted: ["failed", "fail"] }, hints: ["Two messages match. Which one arrived today?"] },
+      { id: "rule", title: "Name the rule that stopped it", weight: 25, required: true, route: "/tickets/L14", predicateId: "answer", params: { id: "rule", accepted: ["block program attachments"] }, hints: ["Open the message and read Message events.", "Mail flow, then Rules shows what the rule does."] },
+      { id: "evidence", title: "Add the failed message as evidence", weight: 15, required: true, route: "/exchange/message-trace", predicateId: "evidence", params: { anyOf: ["msg-quote-1"] }, hints: [] },
+      { id: "close", title: "Close as expected activity", weight: 15, required: true, route: "/tickets/L14", predicateId: "closedAs", params: { disposition: "benign" }, hints: ["The rule did its job. The supplier attached a program."] },
+    ],
+    penalties: [
+      { predicateId: "actionDone", params: { action: "mailflow.setRuleEnabled" }, points: 40, explanation: "A mail flow rule was turned on or off. The ticket asked you to change nothing." },
+      { predicateId: "actionDone", params: { action: "mailflow.saveRule" }, points: 40, explanation: "A mail flow rule was changed. The ticket asked you to change nothing." },
+    ],
+    forbiddenActions: [],
+    debrief: ["Message trace answers most missing email tickets: it was delivered, filtered, quarantined or rejected, and the events say why.", "Turning off a protective rule for one message would expose everyone. The supplier can send a link or a document instead."],
+  },
+  {
+    id: "L15", version: 1, title: "Suspicious forwarding", difficulty: "intermediate", prerequisites: ["L14"], fixtureId: "district-forwarding", anchorTime: ANCHOR,
+    summary: "Find mail leaving the district and stop it without breaking approved forwarding.",
+    sourceIds: ["MS-EXO-FWD", "MS-EXO-TRACE", "MS-EXO-COMP"], allowedPersonaIds: ["p-morgan"],
+    ticket: {
+      title: "Payroll messages may be leaving the district", severity: "high", targetAccountIds: ["ea-fiona", "ea-rowan"],
+      narrative: ["A bank reported that someone outside the district knows about a January direct deposit message sent to Fiona Grant.", "Check how the message left. Stop it, and record the outside address.", "Rowan Patel's mail forwards to Lena Ortiz while Rowan travels. That is approved and must keep working."],
+    },
+    questions: [{ id: "address", label: "Which outside address received the mail?" }],
+    objectives: [
+      { id: "evidence", title: "Add the forwarded message as evidence", weight: 20, required: true, route: "/exchange/message-trace", predicateId: "evidence", params: { anyOf: ["msg-payroll-fwd"] }, hints: ["Trace messages with Fiona as the sender."] },
+      { id: "address", title: "Name the outside address", weight: 15, required: true, route: "/tickets/L15", predicateId: "answer", params: { id: "address", accepted: ["fgrant.archive@quickpost.example"] }, hints: [] },
+      { id: "off", title: "Turn off forwarding on Fiona's mailbox", weight: 35, required: true, route: "/exchange/mailboxes?open=mb-fiona", predicateId: "forwarding", params: { mailboxId: "mb-fiona", to: null }, hints: ["Select the mailbox, open the Mailbox tab and choose Manage email forwarding."] },
+      { id: "keep", title: "Leave Rowan's approved forwarding on", weight: 15, required: true, route: "/exchange/mailboxes?open=mb-rowan", predicateId: "forwarding", params: { mailboxId: "mb-rowan", to: "lena.ortiz@staff.example.org" }, hints: ["Internal forwarding that matches the ticket is not the problem."] },
+      { id: "close", title: "Close as a confirmed threat", weight: 15, required: true, route: "/tickets/L15", predicateId: "closedAs", params: { disposition: "truePositive" }, hints: [] },
+    ],
+    penalties: [{ predicateId: "mailboxesTouched", params: { allowed: ["mb-fiona"] }, points: 30, explanation: "A mailbox outside the problem was changed." }],
+    forbiddenActions: ["mailflow.setRuleEnabled"],
+    debrief: ["Attackers add forwarding because it keeps working after a password reset. Check it on every compromised mailbox, along with Inbox rules.", "Turning forwarding off is not the end. The account also needs a password reset and its sessions revoked in Entra, which is the identity analyst's job in this district. Say so in the ticket."],
+  },
+  {
+    id: "L16", version: 1, title: "Distribution list and mail rule", difficulty: "intermediate", prerequisites: ["L13"], fixtureId: "district", anchorTime: ANCHOR,
+    summary: "Create a distribution list, then mark outside mail with a mail flow rule.",
+    sourceIds: ["MS-EXO-DL", "MS-EXO-RULES", "MS-EAC"], allowedPersonaIds: ["p-morgan"],
+    ticket: {
+      title: "Emergency contacts list and outside mail label", severity: "low", targetAccountIds: ["ea-rowan", "ea-lena", "ea-dana"],
+      narrative: [
+        "Please create a distribution list named Emergency Contacts with the address emergency.contacts@staff.example.org. Its members are Rowan Patel, Lena Ortiz and Dana Whitfield.",
+        "Also create a mail flow rule named Label outside mail. When a message comes from outside the organization, it adds [External] to the start of the subject. Messages between staff must not change.",
+        "The rule should be working when you finish.",
+      ],
+    },
+    objectives: [
+      { id: "list", title: "Create the list with exactly three members", weight: 40, required: true, route: "/exchange/groups", predicateId: "distributionList", params: { email: "emergency.contacts@staff.example.org", members: ["ea-rowan", "ea-lena", "ea-dana"] }, hints: ["Recipients, then Groups, then the Distribution list tab, then Add a group."] },
+      { id: "rule", title: "Label outside mail, and nothing else", weight: 50, required: true, route: "/exchange/rules", predicateId: "mailRuleActs", params: { action: "prependSubject", value: "[External]", matches: ["msg-booking", "msg-supply"], ignores: ["msg-staffnews"] }, hints: ["Use the condition The sender is external/internal, with Outside the organization.", "A new rule is disabled. Select it and turn it on."] },
+      { id: "close", title: "Close the ticket as fulfilled", weight: 10, required: false, route: "/tickets/L16", predicateId: "closedAs", params: { disposition: "fulfilled" }, hints: [] },
+    ],
+    penalties: [{ predicateId: "mailboxesTouched", params: { allowed: [] }, points: 20, explanation: "A mailbox was changed. The ticket asked for a list and a rule." }],
+    forbiddenActions: [],
+    debrief: ["A distribution list delivers to many people. A shared mailbox is one place that many people open. Choosing between them is a common interview question.", "The admin center creates rules disabled so that you can check them first. A rule nobody turned on is an easy thing to miss."],
+  },
 ];
 
-export const SCENARIOS: ScenarioDef[] = DEFS.map((d) => zScenario.parse(d));
+export const SCENARIOS: ScenarioDef[] = [...DEFS, ...SWITCH_SCENARIOS].map((d) => zScenario.parse(d));
 export const scenarioById = (id: string): ScenarioDef | undefined => SCENARIOS.find((s) => s.id === id);

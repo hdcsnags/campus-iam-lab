@@ -7,7 +7,10 @@ import { z } from "zod";
 import type { AuditEvent, LabState } from "../contracts";
 import { matchRule } from "../detections/engine";
 import { evaluateConditionalAccess } from "../entra/conditionalAccess";
+import { mailRuleMatches } from "../exchange/handlers";
 import { eligibleRecord } from "../entra/handlers";
+import { aclPermits, leaseOf, lockout, ping, placements } from "../switch/bench";
+import { guestVlan, membership, value, vlanIds, vlanName } from "../switch/model";
 import { isInstructor } from "../personas";
 import { effectiveRoles, isLive, memberIds } from "../permissions";
 import { ms } from "../time";
@@ -102,6 +105,65 @@ export const PREDICATES = {
     const norm = (x: string) => x.trim().toLowerCase().replace(/\s+/g, " ");
     return p.accepted.map(norm).includes(norm(state.ticket.answers[p.id] ?? ""));
   }),
+  mailboxAccess: define(z.strictObject({ address: z.string(), fullAccess: z.array(id).optional(), sendAs: z.array(id).optional() }), ({ state }, p) => {
+    const m = state.mailboxes.find((x) => x.address === p.address);
+    const same = (have: string[], want?: string[]) => !want || (have.length === want.length && want.every((w) => have.includes(w)));
+    return !!m && same(m.fullAccess, p.fullAccess) && same(m.sendAs, p.sendAs);
+  }),
+  sharedMailbox: define(z.strictObject({ address: z.string() }), ({ state }, p) => state.mailboxes.some((m) => m.address === p.address && m.kind === "shared")),
+  forwarding: define(z.strictObject({ mailboxId: id, to: z.string().nullable() }), ({ state }, p) => (state.mailboxes.find((m) => m.id === p.mailboxId)?.forwarding?.to ?? null) === p.to),
+  mailboxesTouched: define(z.strictObject({ allowed: z.array(id), addresses: z.array(z.string()).default([]) }), ({ state }, p) => {
+    const ok = new Set([...p.allowed, ...state.mailboxes.filter((m) => p.addresses.includes(m.address)).map((m) => m.id)]);
+    return learner(state).some((a) => a.outcome === "succeeded" && a.action.startsWith("mailbox.") && a.targetIds.some((t) => !ok.has(t)));
+  }),
+  distributionList: define(z.strictObject({ email: z.string(), members: z.array(id) }), ({ state }, p) => {
+    const g = state.groups.find((x) => x.kind === "distribution" && x.email === p.email);
+    return !!g && g.memberAccountIds.length === p.members.length && p.members.every((m) => g.memberAccountIds.includes(m));
+  }),
+  mailRuleActs: define(z.strictObject({ action: z.string(), value: z.string().optional(), matches: z.array(id), ignores: z.array(id) }), ({ state }, p) => {
+    const msg = (i: string) => state.messages.find((m) => m.id === i)!;
+    return state.mailRules.some((r) => !isInstructor(r.createdBy) && r.createdBy !== "system" && r.enabled && r.mode === "enforce" && r.action.type === p.action && (!p.value || r.action.value.toLowerCase().includes(p.value.toLowerCase())) &&
+      p.matches.every((m) => mailRuleMatches(r, msg(m))) && p.ignores.every((m) => !mailRuleMatches(r, msg(m))));
+  }),
+  switchHas: define(z.strictObject({ section: z.string(), lines: z.array(z.string()).default([]), absent: z.array(z.string()).default([]) }), ({ state }, p) => {
+    const have = state.switch.running[p.section] ?? [];
+    return p.lines.every((l) => have.includes(l)) && !p.absent.some((l) => have.some((x) => x === l || x.startsWith(`${l} `)));
+  }),
+  switchPort: define(z.strictObject({ port: id, mode: z.enum(["access", "trunk"]), untagged: z.number(), tagged: z.array(z.number()).default([]) }), ({ state }, p) => {
+    const m = membership(state.switch.running, p.port);
+    return m.mode === p.mode && m.untagged === p.untagged && m.tagged.join() === p.tagged.join();
+  }),
+  switchVlans: define(z.strictObject({ vlans: z.record(z.string(), z.string()) }), ({ state }, p) => {
+    const c = state.switch.running;
+    return Object.entries(p.vlans).every(([v, name]) => vlanIds(c).includes(Number(v)) && vlanName(c, Number(v)).toLowerCase() === name.toLowerCase());
+  }),
+  switchDid: define(z.strictObject({ facts: z.array(z.string()).min(1), any: z.boolean().default(false) }), ({ state }, p) => (p.any ? p.facts.some((f) => state.switch.facts.includes(f)) : p.facts.every((f) => state.switch.facts.includes(f)))),
+  switchReach: define(z.strictObject({ tests: z.array(z.strictObject({ device: id, target: z.string(), ok: z.boolean() })) }), ({ state }, p) => p.tests.every((t) => ping(state.switch, t.device, t.target).ok === t.ok)),
+  switchPlaced: define(z.strictObject({ device: id, vlan: z.number() }), ({ state }, p) => { const x = placements(state.switch).filter((d) => d.device === p.device); return x.length > 0 && x.every((d) => d.vlan === p.vlan); }),
+  switchAcl: define(z.strictObject({ vlan: z.number(), cases: z.array(z.strictObject({ proto: z.enum(["icmp", "udp", "tcp"]), src: z.string(), dst: z.string(), port: z.number().optional(), permit: z.boolean() })) }), ({ state }, p) => {
+    const name = value(state.switch.running, `interface vlan ${p.vlan}`, "service-acl input");
+    return !!name && p.cases.every(({ permit, ...packet }) => aclPermits(state.switch.running, name, packet) === permit);
+  }),
+  switchLease: define(z.strictObject({ device: id, from: z.enum(["switch", "router"]) }), ({ state }, p) => { const x = placements(state.switch).filter((d) => d.device === p.device); return x.length > 0 && x.every((d) => leaseOf(state.switch, d).from === p.from); }),
+  switchSections: define(z.strictObject({ sections: z.record(z.string(), z.array(z.string())) }), ({ state }, p) => Object.entries(p.sections).every(([k, want]) => want.every((l) => (state.switch.running[k] ?? []).includes(l)))),
+  switchMacs: define(z.strictObject({ port: id, vlans: z.record(z.string(), z.number()) }), ({ state }, p) => { const x = placements(state.switch).filter((d) => d.port === p.port); return Object.entries(p.vlans).every(([mac, vlan]) => x.some((d) => d.mac === mac && d.vlan === vlan)); }),
+  switchPlugged: define(z.strictObject({ device: id, port: id }), ({ state }, p) => state.switch.bench.some((b) => b.device === p.device && b.port === p.port)),
+  switchTrustBoundary: define(z.strictObject({ off: z.array(id), on: z.array(id) }), ({ state }, p) => { const off = (x: string) => (state.switch.running[`interface ${x}`] ?? []).includes("no qos trust"); return p.off.every(off) && !p.on.some(off); }),
+  switchQosModeChanged: define(none, ({ state }) => learner(state).some((a) => a.action.startsWith("switch.") && a.changedFields?.some((l) => /^(no qos|qos (adv|bas))/.test(l)))),
+  switchDot1x: define(z.strictObject({ guest: z.number() }), ({ state }, p) => (state.switch.running[""] ?? []).includes("dot1x system-auth-control") && guestVlan(state.switch.running) === p.guest),
+  switchMgmtLimited: define(none, ({ state }) => {
+    const c = state.switch.running;
+    const name = value(c, "", "management access-class");
+    const rules = name ? c[`mal ${name}`] ?? [] : [];
+    return !lockout(state.switch) && rules.includes("permit ip-source 192.0.2.0 mask 255.255.255.0") && !rules.includes("permit");
+  }),
+  switchSaved: define(none, ({ state }) => state.switch.facts.includes("saved") && JSON.stringify(state.switch.startup) === JSON.stringify(state.switch.running)),
+  switchFirmware: define(z.strictObject({ version: z.string() }), ({ state }, p) => state.switch.firmware.active === p.version),
+  switchUplinkHurt: define(none, ({ state }) => {
+    const core = placements(state.switch).filter((d) => d.device === "core");
+    return state.switch.facts.includes("lockout") || !core.length || core.some((d) => d.vlan !== 1);
+  }),
+  traced: define(none, ({ state }) => done(state, "mailflow.trace").length > 0),
   policyOutcome: define(z.strictObject({ cases: z.array(z.strictObject({ accountId: id, app: z.string(), expect: z.enum(["granted", "mfaRequired", "blocked"]) })) }), ({ state }, p) =>
     p.cases.every((c) => evaluateConditionalAccess(state, { accountId: c.accountId, app: c.app, ip: "198.51.100.20", country: "CA", deviceCompliant: true }).outcome === c.expect)),
   policyReportOnlyFirst: define(none, ({ state }) => {

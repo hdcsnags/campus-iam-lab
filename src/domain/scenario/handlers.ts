@@ -3,6 +3,7 @@ import { reconcile } from "../clock";
 import { runRules } from "../detections/engine";
 import { DomainError } from "../errors";
 import type { HandlerMap } from "../handler";
+import { settle } from "../switch/bench";
 import { addMinutes, byTimeThenId, iso, maxInstant, ms } from "../time";
 
 const ticketOpen = (state: LabState) => {
@@ -58,7 +59,7 @@ export const labHandlers: Pick<HandlerMap,
 
   "clock.advance": (state, a) => {
     const now = addMinutes(state.now, a.minutes);
-    return { state: reconcile(state, now), message: `The simulated clock moved forward ${a.minutes < 120 ? `${a.minutes} minutes` : `${+(a.minutes / 60).toFixed(1)} hours`}.`, changed: [`now: ${now}`] };
+    return { state: { ...reconcile(state, now), switch: settle(state.switch, now) }, message: `The simulated clock moved forward ${a.minutes < 120 ? `${a.minutes} minutes` : `${+(a.minutes / 60).toFixed(1)} hours`}.`, changed: [`now: ${now}`] };
   },
 
   "query.record": (state, a, { actorId }) => ({
@@ -69,7 +70,7 @@ export const labHandlers: Pick<HandlerMap,
     ticketOpen(state);
     const t = state.ticket;
     const has = t.evidenceIds.includes(a.evidenceId);
-    const exists = state.events.some((e) => e.id === a.evidenceId) || state.alerts.some((e) => e.id === a.evidenceId) || state.audit.some((e) => e.id === a.evidenceId);
+    const exists = state.events.some((e) => e.id === a.evidenceId) || state.alerts.some((e) => e.id === a.evidenceId) || state.audit.some((e) => e.id === a.evidenceId) || state.messages.some((e) => e.id === a.evidenceId);
     if (!has && !exists) throw new DomainError("NOT_FOUND", "That record does not exist.");
     if (!has && t.evidenceIds.length >= 40) throw new DomainError("INVALID_COMMAND", "A ticket holds at most 40 records.", "Keep the records that support your conclusion.");
     const evidenceIds = has ? t.evidenceIds.filter((x) => x !== a.evidenceId) : [...t.evidenceIds, a.evidenceId];

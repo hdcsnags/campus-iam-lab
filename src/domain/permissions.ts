@@ -32,6 +32,9 @@ export const PERMISSION_LABELS = {
   "rules:write": "Create and edit activity rules",
   "alerts:read": "Read alerts",
   "alerts:manage": "Triage alerts",
+  "exchange:read": "View Exchange recipients and mail flow",
+  "exchange:recipients": "Manage mailboxes and distribution lists",
+  "exchange:mailflow": "Trace messages and manage mail flow rules",
   "lab:instructor": "Prepare exercises",
 } as const;
 export type Permission = keyof typeof PERMISSION_LABELS;
@@ -55,12 +58,15 @@ export const ROLES: RoleSeed[] = [
   { id: "r-ca-admin", provider: "entra", name: "Conditional Access Administrator", targetScope: "tenant", privileged: true, canManageHoldersOf: [],
     description: "Creates and manages Conditional Access policies and named locations.",
     permissions: [...NON_ADMIN_READ, "ca:read", "ca:write"] },
+  { id: "r-exchange-admin", provider: "entra", name: "Exchange Administrator", targetScope: "tenant", privileged: true, canManageHoldersOf: [],
+    description: "Manages mailboxes, distribution lists, message trace and mail flow rules in Exchange Online.",
+    permissions: [...NON_ADMIN_READ, "exchange:read", "exchange:recipients", "exchange:mailflow"] },
   { id: "r-pra", provider: "entra", name: "Privileged Role Administrator", targetScope: "tenant", privileged: true, canManageHoldersOf: [],
     description: "Manages role assignments, PIM and role-assignable groups.",
     permissions: [...NON_ADMIN_READ, "roles:read", "pim:assign", "pim:approve", "groups:manageRoleAssignable"] },
   { id: "r-global-admin", provider: "entra", name: "Global Administrator", targetScope: "tenant", privileged: true, canManageHoldersOf: ["*"],
     description: "Full control of the directory. Kept eligible only, and never the right answer in this lab.",
-    permissions: [...NON_ADMIN_READ, "users:create", "users:update", "users:setEnabled", "users:resetPassword", "users:revokeSessions", "groups:create", "groups:changeMember", "groups:manageRoleAssignable", "signin:read", "audit:read", "roles:read", "pim:assign", "pim:approve", "ca:read", "ca:write"] },
+    permissions: [...NON_ADMIN_READ, "users:create", "users:update", "users:setEnabled", "users:resetPassword", "users:revokeSessions", "groups:create", "groups:changeMember", "groups:manageRoleAssignable", "signin:read", "audit:read", "roles:read", "pim:assign", "pim:approve", "ca:read", "ca:write", "exchange:read", "exchange:recipients", "exchange:mailflow"] },
   { id: "r-lab-instructor", provider: "entra", name: "Lab instructor (simulator only)", targetScope: "tenant", privileged: true, canManageHoldersOf: [],
     description: "Exists only in this simulator. Prepares PIM exercises and approves requests.",
     permissions: [...NON_ADMIN_READ, "signin:read", "audit:read", "roles:read", "ca:read", "pim:assign", "pim:approve", "lab:instructor"] },
@@ -217,6 +223,7 @@ export function requirePermission(state: LabState, actorId: string, provider: Pr
 export function canManageGroup(state: LabState, actorId: string, group: Group): AccessDecision {
   const account = actorAccount(state, actorId, group.provider);
   if (account?.enabled && group.ownerAccountIds.includes(account.id)) return { allowed: true };
+  if (group.kind === "distribution") return can(state, actorId, "entra", "exchange:recipients");
   if (!group.roleAssignable) return can(state, actorId, group.provider, "groups:changeMember");
   const d = can(state, actorId, group.provider, "groups:manageRoleAssignable");
   if (d.allowed) return d;
@@ -225,4 +232,11 @@ export function canManageGroup(state: LabState, actorId: string, group: Group): 
     message: `${group.name} can hold directory roles, so changing it grants or removes privilege. Ordinary group administration is not enough.`,
     next: "Ask a Privileged Role Administrator, or a listed owner of the group.",
   };
+}
+
+/** A switch keeps its own user accounts. They have nothing to do with directory roles. */
+const SWITCH_ADMINS = ["p-sam", "p-instructor"];
+export const isSwitchAdmin = (actorId: string): boolean => SWITCH_ADMINS.includes(actorId);
+export function requireSwitchAdmin(actorId: string): void {
+  if (!isSwitchAdmin(actorId)) throw new DomainError("FORBIDDEN", "This persona has no account on the switch.", "Switch to Sam Okafor. Switch logins are local to the switch, so no Entra or Google role gives access.");
 }

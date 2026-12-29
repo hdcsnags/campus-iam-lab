@@ -10,6 +10,7 @@ import { actionLabel } from "../domain/commands";
 import { DataTable, ErrorNote, Field, Page, QuickButton, Section, SelectField, Sources, Tag, TextField, Time } from "../ui/kit";
 import { eventName, nameOf } from "../ui/records";
 import type { LabError } from "../domain/errors";
+import { stage } from "./switch/session";
 import { MODE_TEXT } from "./learn";
 import { usePassed } from "./home";
 
@@ -68,7 +69,7 @@ export function TicketDetail() {
       </Section>
       <Section title="Evidence">
         {lab.ticket.evidenceIds.length === 0 ? <p className="muted">Nothing added yet. Open an event, alert or audit record and choose Add to ticket.</p> : (
-          <ul className="actions-list">{lab.ticket.evidenceIds.map((e) => { const at = [...lab.events, ...lab.audit, ...lab.alerts].find((x) => x.id === e)?.time; return <li key={e}><span>{label(lab, e)}{at && <span className="muted"> <Time at={at} /></span>}</span>{!closed && <QuickButton action={{ type: "ticket.toggleEvidence", evidenceId: e }}>Remove<span className="sr"> {label(lab, e)}</span></QuickButton>}</li>; })}</ul>
+          <ul className="actions-list">{lab.ticket.evidenceIds.map((e) => { const at = [...lab.events, ...lab.audit, ...lab.alerts, ...lab.messages].find((x) => x.id === e)?.time; return <li key={e}><span>{label(lab, e)}{at && <span className="muted"> <Time at={at} /></span>}</span>{!closed && <QuickButton action={{ type: "ticket.toggleEvidence", evidenceId: e }}>Remove<span className="sr"> {label(lab, e)}</span></QuickButton>}</li>; })}</ul>
         )}
       </Section>
       <WorkNotes key={`${workspace}-${closed}`} def={def} ticket={lab.ticket} closed={closed} mode={lab.scenario.mode} />
@@ -121,6 +122,16 @@ function Results({ def, score, mode, hints }: { def: ScenarioDef; score: Score; 
   );
 }
 
+/** The clicks and the commands for one objective. In practice mode, opening them counts as a hint. */
+function Steps({ web, cli, onOpen, onFollow }: { web?: string[]; cli?: string; onOpen: () => void; onFollow: () => void }) {
+  return (
+    <details className="hints" onToggle={(e) => { if (e.currentTarget.open) onOpen(); }}><summary>Show me how</summary>
+      {web && <><h4>In the web interface</h4><ol className="steps-list">{web.map((s, i) => <li key={i}>{s}</li>)}</ol></>}
+      {cli && <><h4>In the terminal</h4><pre className="cli">{cli}</pre><Link className="btn small" to="/switch/terminal" onClick={() => { stage(cli); onFollow(); }}>Put in the terminal</Link></>}
+    </details>
+  );
+}
+
 /** Keeps the request in view while the learner works in either platform. */
 export function TicketPanel({ onClose }: { onClose: () => void }) {
   // On narrow screens the panel covers the page, so following a link puts it away.
@@ -137,6 +148,7 @@ export function TicketPanel({ onClose }: { onClose: () => void }) {
       <div className="stack">{def.ticket.narrative.map((p) => <p key={p}>{p}</p>)}</div>
       {mode !== "assessment" && (
         <>
+          {def.handbook && <p><Link to={`/handbook/${def.handbook}`} onClick={onFollow}>Read the handbook chapter</Link></p>}
           <h3>Objectives</h3>
           <ul className="objectives">
             {def.objectives.map((o, i) => {
@@ -146,6 +158,7 @@ export function TicketPanel({ onClose }: { onClose: () => void }) {
                   <span className={`mark${met ? " done" : ""}`} aria-hidden="true">{met ? "✓" : i + 1}</span>
                   <div>
                     {o.route ? <Link to={o.route} onClick={onFollow}>{o.title}</Link> : o.title}{live && <span className="sr">{met ? " Done" : " Not done"}</span>}
+                    {(o.web || o.cli) && <Steps web={o.web} cli={o.cli} onOpen={() => { if (mode === "practice") void countHint(); }} onFollow={onFollow} />}
                     {o.hints.length > 0 && <details className="hints" onToggle={(e) => { if (e.currentTarget.open && mode === "practice") void countHint(); }}><summary>Hint</summary><ul>{o.hints.map((h) => <li key={h}>{h}</li>)}</ul></details>}
                   </div>
                 </li>

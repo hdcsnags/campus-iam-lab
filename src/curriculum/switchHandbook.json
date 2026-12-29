@@ -1,0 +1,4936 @@
+[
+ {
+  "id": "start",
+  "title": "Start here",
+  "blocks": [
+   {
+    "t": "p",
+    "x": [
+     "Open ",
+     [
+      "code",
+      "https://192.0.2.67"
+     ],
+     " in a browser and sign in with the admin account. The browser will warn about the certificate; that is expected on a switch with a self-signed certificate, and ",
+     [
+      "a",
+      "lab 10",
+      "#lab-harden"
+     ],
+     " deals with it."
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "Three things to do before any lab"
+   },
+   {
+    "t": "ol",
+    "items": [
+     {
+      "x": [
+       [
+        "b",
+        "Switch the display to Advanced."
+       ],
+       " Top right of every page there is a ",
+       [
+        "b",
+        "Basic / Advanced"
+       ],
+       " drop-down. In Basic mode about half the menu is hidden, including most of the security pages. Set it to ",
+       [
+        "b",
+        "Advanced"
+       ],
+       ". "
+      ]
+     },
+     {
+      "x": [
+       [
+        "b",
+        "Save a baseline once."
+       ],
+       " Click the flashing ",
+       [
+        "b",
+        "Save"
+       ],
+       " icon at the top of the page, then ",
+       [
+        "b",
+        "Apply"
+       ],
+       ". This copies the running configuration to the startup configuration, so the baseline (including SSH being switched on) survives a reboot. "
+      ]
+     },
+     {
+      "x": [
+       [
+        "b",
+        "Download a backup."
+       ],
+       " "
+      ],
+      "more": [
+       {
+        "t": "path",
+        "steps": [
+         "Administration",
+         "File Management",
+         "File Operations"
+        ]
+       },
+       {
+        "t": "p",
+        "x": [
+         "Choose ",
+         [
+          "b",
+          "Backup File"
+         ],
+         ", source ",
+         [
+          "b",
+          "Running Configuration"
+         ],
+         ", copy method ",
+         [
+          "b",
+          "HTTP/HTTPS"
+         ],
+         ", then ",
+         [
+          "b",
+          "Apply"
+         ],
+         ". Keep the file."
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "t": "note",
+    "title": "The one idea that explains everything",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "The switch holds two configurations. ",
+       [
+        "b",
+        "Apply"
+       ],
+       " changes the ",
+       [
+        "em",
+        "running"
+       ],
+       " configuration, which takes effect at once and is lost on reboot. ",
+       [
+        "b",
+        "Save"
+       ],
+       " copies it to the ",
+       [
+        "em",
+        "startup"
+       ],
+       " configuration, which is what loads at power-on. During these labs, click Apply freely and do not click Save. If a lab goes wrong, a reboot puts everything back."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "How each lab is laid out"
+   },
+   {
+    "t": "p",
+    "x": [
+     "Why it matters, then the click path, then the CLI, then a check, then the undo. Interface names differ between the two: the web interface says ",
+     [
+      "b",
+      "GE5"
+     ],
+     ", the CLI says ",
+     [
+      "code",
+      "gi5"
+     ],
+     ". They are the same port."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "bench",
+  "title": "The bench: ports and plan",
+  "blocks": [
+   {
+    "t": "p",
+    "x": [
+     "This is an 8-port PoE switch with two extra uplink ports. Two ports are carrying real traffic and are off limits. The other eight are yours."
+    ]
+   },
+   {
+    "t": "warn",
+    "title": "Do not change gi1, gi10 or VLAN 1",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "The switch is managed through VLAN 1 at 192.0.2.67, reached over gi10. Changing either port, or the VLAN 1 interface, can cut you off from the switch and cut the attached devices off from the network. Lab 12 is the single, deliberate exception."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "The VLAN plan used in every lab"
+   },
+   {
+    "t": "table",
+    "heads": [
+     "VLAN",
+     "Name",
+     "What lives there",
+     "Lab subnet"
+    ],
+    "rows": [
+     [
+      [
+       "1"
+      ],
+      [
+       "default"
+      ],
+      [
+       "Where everything sits today. Left alone."
+      ],
+      [
+       "192.0.2.0/24"
+      ]
+     ],
+     [
+      [
+       "10"
+      ],
+      [
+       "Data"
+      ],
+      [
+       "Staff PCs"
+      ],
+      [
+       "10.10.10.0/24"
+      ]
+     ],
+     [
+      [
+       "20"
+      ],
+      [
+       "Voice"
+      ],
+      [
+       "IP phones"
+      ],
+      [
+       "10.10.20.0/24"
+      ]
+     ],
+     [
+      [
+       "30"
+      ],
+      [
+       "Guest"
+      ],
+      [
+       "Visitors and devices that fail 802.1X"
+      ],
+      [
+       "10.10.30.0/24"
+      ]
+     ],
+     [
+      [
+       "99"
+      ],
+      [
+       "Mgmt"
+      ],
+      [
+       "Switch management, native VLAN on the trunk"
+      ],
+      [
+       "10.10.99.0/24"
+      ]
+     ]
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "What the switch looked like out of the box"
+   },
+   {
+    "t": "ul",
+    "items": [
+     {
+      "x": [
+       "One VLAN (1) with every port in it as an access port. "
+      ]
+     },
+     {
+      "x": [
+       "QoS already on, in Basic mode, trusting DSCP on every port. More on that in ",
+       [
+        "a",
+        "lab 5",
+        "#lab-qos"
+       ],
+       ". "
+      ]
+     },
+     {
+      "x": [
+       "Voice VLAN off. Port security, 802.1X and DHCP snooping off. "
+      ]
+     },
+     {
+      "x": [
+       "Rapid spanning tree on, and this switch believes it is the root bridge. "
+      ]
+     },
+     {
+      "x": [
+       "120 W of PoE available across gi1 to gi8. "
+      ]
+     },
+     {
+      "x": [
+       "Web management on both HTTP and HTTPS, SSH and Telnet off (SSH has since been turned on). "
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lab-basics",
+  "title": "Find your way around",
+  "lab": "N01",
+  "blocks": [
+   {
+    "t": "p",
+    "x": [
+     "Ten minutes of looking before touching. The goal is to know where to read the state of the switch, because every later lab ends with a check."
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Click path"
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Status and Statistics",
+     "System Summary"
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "Model, firmware version, uptime, and a picture of the front panel. Click a port in the picture to jump to its settings."
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Port Management",
+     "Port Settings"
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "Link state, speed and duplex of every port. You should see GE1 and GE10 up at 1000M Full and the rest down."
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "MAC Address Tables",
+     "Dynamic Addresses"
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "Which device MAC addresses the switch has learned and on which port. A port with many addresses is an uplink to another switch or access point. A port with one is an end device."
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Status and Statistics",
+     "View Log",
+     "RAM Memory"
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "The event log. Port up/down events, logins and security violations all land here."
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "CLI"
+   },
+   {
+    "t": "cli",
+    "text": "show version\nshow system\nshow interfaces status\nshow mac address-table\nshow running-config\nshow logging"
+   },
+   {
+    "t": "h4",
+    "text": "Check"
+   },
+   {
+    "t": "out",
+    "text": "switch#show interfaces status\nPort     Type         Duplex  Speed Neg      ctrl State\n-------- ------------ ------  ----- -------- ---- -----------\ngi1      1G-Copper    Full    1000  Enabled  Off  Up\ngi2      1G-Copper      --      --     --     --  Down\n...\ngi10     1G-Combo-C   Full    1000  Enabled  Off  Up"
+   },
+   {
+    "t": "qa",
+    "q": "gi10 shows five MAC addresses and gi1 shows one. What does that tell you?",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "gi10 leads to another switch, router or access point with several devices behind it. gi1 has a single end device plugged straight in. Reading the MAC table is the fastest way to work out what a port is for when nobody labelled it."
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lab-vlans",
+  "title": "VLANs, access ports and trunk ports",
+  "lab": "N02",
+  "blocks": [
+   {
+    "t": "p",
+    "x": [
+     "A VLAN is a separate switch inside the switch. Devices in VLAN 10 cannot reach devices in VLAN 20 at layer 2 at all, even on neighbouring ports. That separation is what lets one physical network carry staff PCs, phones and guests without them seeing each other's traffic."
+    ]
+   },
+   {
+    "t": "ul",
+    "items": [
+     {
+      "x": [
+       "An ",
+       [
+        "b",
+        "access port"
+       ],
+       " belongs to one VLAN and sends ordinary untagged frames. The PC has no idea VLANs exist. "
+      ]
+     },
+     {
+      "x": [
+       "A ",
+       [
+        "b",
+        "trunk port"
+       ],
+       " carries several VLANs to another switch, router or access point. Each frame carries a 4-byte 802.1Q tag with the VLAN number. One VLAN on the trunk, the ",
+       [
+        "b",
+        "native VLAN"
+       ],
+       ", travels untagged. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Click path"
+   },
+   {
+    "t": "path",
+    "steps": [
+     "VLAN Management",
+     "VLAN Settings"
+    ]
+   },
+   {
+    "t": "ol",
+    "items": [
+     {
+      "x": [
+       "Click ",
+       [
+        "b",
+        "Add"
+       ],
+       ". Enter VLAN ID ",
+       [
+        "b",
+        "10"
+       ],
+       ", name ",
+       [
+        "b",
+        "Data"
+       ],
+       ", ",
+       [
+        "b",
+        "Apply"
+       ],
+       ". "
+      ]
+     },
+     {
+      "x": [
+       "Repeat for ",
+       [
+        "b",
+        "20 Voice"
+       ],
+       ", ",
+       [
+        "b",
+        "30 Guest"
+       ],
+       " and ",
+       [
+        "b",
+        "99 Mgmt"
+       ],
+       ". "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "VLAN Management",
+     "Interface Settings"
+    ]
+   },
+   {
+    "t": "ol",
+    "start": 3,
+    "items": [
+     {
+      "x": [
+       "Select ",
+       [
+        "b",
+        "GE5"
+       ],
+       ", ",
+       [
+        "b",
+        "Edit"
+       ],
+       ". Interface VLAN Mode ",
+       [
+        "b",
+        "Access"
+       ],
+       ". Apply. "
+      ]
+     },
+     {
+      "x": [
+       "Select ",
+       [
+        "b",
+        "GE8"
+       ],
+       ", ",
+       [
+        "b",
+        "Edit"
+       ],
+       ". Interface VLAN Mode ",
+       [
+        "b",
+        "Trunk"
+       ],
+       ". Apply. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "VLAN Management",
+     "Port VLAN Membership"
+    ]
+   },
+   {
+    "t": "ol",
+    "start": 5,
+    "items": [
+     {
+      "x": [
+       "Select ",
+       [
+        "b",
+        "GE5"
+       ],
+       ", ",
+       [
+        "b",
+        "Join VLAN"
+       ],
+       ". Access VLAN ID ",
+       [
+        "b",
+        "10"
+       ],
+       ". Apply. "
+      ]
+     },
+     {
+      "x": [
+       "Select ",
+       [
+        "b",
+        "GE8"
+       ],
+       ", ",
+       [
+        "b",
+        "Join VLAN"
+       ],
+       ". Native VLAN ID ",
+       [
+        "b",
+        "99"
+       ],
+       ". Tagged VLANs ",
+       [
+        "b",
+        "User Defined"
+       ],
+       ": 10, 20, 30. Apply. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     [
+      "b",
+      "Port to VLAN"
+     ],
+     " in the same menu shows the result the other way round: pick a VLAN and see every port marked Tagged, Untagged or Excluded."
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "CLI"
+   },
+   {
+    "t": "cli",
+    "text": "configure\nvlan database\nvlan 10,20,30,99\nexit\ninterface vlan 10\nname Data\nexit\ninterface vlan 20\nname Voice\nexit\ninterface vlan 30\nname Guest\nexit\ninterface vlan 99\nname Mgmt\nexit\ninterface gi5\ndescription LAB-Data-PC\nswitchport mode access\nswitchport access vlan 10\nexit\ninterface gi8\ndescription LAB-Trunk\nswitchport mode trunk\nswitchport trunk native vlan 99\nswitchport trunk allowed vlan 10,20,30,99\nend"
+   },
+   {
+    "t": "h4",
+    "text": "Check"
+   },
+   {
+    "t": "cli",
+    "text": "show vlan\nshow interfaces switchport gi8"
+   },
+   {
+    "t": "out",
+    "text": "Vlan       Name           Tagged Ports      UnTagged Ports      Created by\n---- ----------------- ------------------ ------------------ ----------------\n 1           1                             gi1-4,gi6-7,gi9-10       D\n 10        Data               gi8                gi5                 S\n 20        Voice              gi8                                    S\n 30        Guest              gi8                                    S\n 99        Mgmt                                  gi8                 S"
+   },
+   {
+    "t": "p",
+    "x": [
+     "Read it as: gi5 is an untagged (access) member of VLAN 10. gi8 carries 10, 20 and 30 tagged and 99 untagged, which makes 99 its native VLAN."
+    ]
+   },
+   {
+    "t": "note",
+    "title": "Try it",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "Plug a laptop into gi5. It gets no address, because VLAN 10 has no DHCP server yet and no path to the router. That is the isolation working. Lab 3 gives VLAN 10 a gateway."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "qa",
+    "q": "why move the native VLAN off VLAN 1?",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "Untagged frames arriving on a trunk land in the native VLAN. If that is VLAN 1, where every unconfigured port also sits, a stray or malicious untagged frame ends up in the same VLAN as everything left at defaults. Using a dedicated VLAN that has no user ports removes that overlap."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "qa",
+    "q": "a PC on an access port in VLAN 10 sends a frame. Does it leave the trunk tagged or untagged?",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "Tagged with VLAN 10. The PC sent it untagged, the switch assigned it to VLAN 10 on the way in, and adds the tag on the way out of gi8 because 10 is not the native VLAN there."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "Exercise: a small unmanaged switch in its own VLAN"
+   },
+   {
+    "t": "p",
+    "x": [
+     "A common real request: a meeting room or a corner of the office has a cheap unmanaged switch with several devices on it, and all of them should sit in one particular VLAN. The unmanaged switch knows nothing about VLANs and does not need to. Make the port it plugs into an access port, and the CBS350 puts every untagged frame arriving there into that VLAN."
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "VLAN Management",
+     "Interface Settings"
+    ]
+   },
+   {
+    "t": "ol",
+    "items": [
+     {
+      "x": [
+       "GE4, Edit, Interface VLAN Mode ",
+       [
+        "b",
+        "Access"
+       ],
+       ". Then ",
+       [
+        "b",
+        "Port VLAN Membership"
+       ],
+       ", GE4, Join VLAN, Access VLAN ID ",
+       [
+        "b",
+        "30"
+       ],
+       ". "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Spanning Tree",
+     "STP Interface Settings"
+    ]
+   },
+   {
+    "t": "ol",
+    "start": 2,
+    "items": [
+     {
+      "x": [
+       "GE4, Edit, Edge Port ",
+       [
+        "b",
+        "Enable"
+       ],
+       ", tick ",
+       [
+        "b",
+        "BPDU Guard"
+       ],
+       ". If someone loops two ports of the little switch together, gi4 shuts instead of the loop taking the network down. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "cli",
+    "text": "configure\ninterface gi4\ndescription LAB-Unmanaged-Switch\nswitchport mode access\nswitchport access vlan 30\nspanning-tree portfast\nspanning-tree bpduguard enable\nend\nshow vlan\nshow mac address-table"
+   },
+   {
+    "t": "p",
+    "x": [
+     "Plug the unmanaged switch into gi4 and a couple of devices into it. ",
+     [
+      "code",
+      "show vlan"
+     ],
+     " lists gi4 as untagged in VLAN 30, and the MAC table shows several addresses on gi4, all in VLAN 30."
+    ]
+   },
+   {
+    "t": "ul",
+    "items": [
+     {
+      "x": [
+       "Everything behind the unmanaged switch shares that one VLAN. Splitting those devices across VLANs needs a managed switch there and a trunk. "
+      ]
+     },
+     {
+      "x": [
+       "If port security from lab 6 is on this port, set the maximum to the number of devices expected, or the port shuts when the extra one appears. "
+      ]
+     },
+     {
+      "x": [
+       "gi4 is also used for the LAG in lab 9. Undo this exercise before that lab. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "cli",
+    "text": "configure\ninterface gi4\nno spanning-tree bpduguard\nspanning-tree portfast auto\nno switchport access vlan\nno description\nend"
+   },
+   {
+    "t": "h4",
+    "text": "Undo"
+   },
+   {
+    "t": "cli",
+    "text": "configure\ninterface gi5\nno switchport access vlan\nno description\nexit\ninterface gi8\nno switchport trunk allowed vlan\nno switchport trunk native vlan\nno switchport mode\nno description\nexit\nvlan database\nno vlan 10,20,30,99\nend"
+   },
+   {
+    "t": "p",
+    "x": [
+     "Leave the VLANs in place if you are carrying on to the next labs. They all build on this one."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lab-routing",
+  "title": "Routing between VLANs",
+  "lab": "N03",
+  "blocks": [
+   {
+    "t": "p",
+    "x": [
+     "VLANs isolate. Sooner or later something in VLAN 10 needs to reach a server or the internet, and that takes a router. This switch can route: give it an IP address inside a VLAN and it becomes that VLAN's gateway. Cisco calls that address a switch virtual interface, or SVI."
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Click path"
+   },
+   {
+    "t": "path",
+    "steps": [
+     "IPv4 Configuration",
+     "IPv4 Interface"
+    ]
+   },
+   {
+    "t": "ol",
+    "items": [
+     {
+      "x": [
+       "Confirm ",
+       [
+        "b",
+        "IPv4 Routing"
+       ],
+       " is enabled at the top of the page. On this switch it already is. "
+      ]
+     },
+     {
+      "x": [
+       "Click ",
+       [
+        "b",
+        "Add"
+       ],
+       ". Interface ",
+       [
+        "b",
+        "VLAN 10"
+       ],
+       ", IP Address Type ",
+       [
+        "b",
+        "Static"
+       ],
+       ", address ",
+       [
+        "b",
+        "10.10.10.1"
+       ],
+       ", mask ",
+       [
+        "b",
+        "255.255.255.0"
+       ],
+       ". Apply. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "IPv4 Configuration",
+     "IPv4 Forwarding Table"
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "The routing table. Each VLAN with an address and at least one live port shows up as a directly connected route."
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "CLI"
+   },
+   {
+    "t": "cli",
+    "text": "configure\ninterface vlan 10\nip address 10.10.10.1 255.255.255.0\nend\nshow ip interface\nshow ip route"
+   },
+   {
+    "t": "h4",
+    "text": "Check"
+   },
+   {
+    "t": "out",
+    "text": "switch#show ip route\nIP Forwarding: enabled\nD   0.0.0.0/0 [1/8] via 192.0.2.254, vlan 1\nC   192.0.2.0/24 is directly connected, vlan 1"
+   },
+   {
+    "t": "p",
+    "x": [
+     "10.10.10.0/24 only appears once a device is plugged into a VLAN 10 port. An SVI stays down while its VLAN has no live ports. Plug a laptop into gi5, give it 10.10.10.50/24 with gateway 10.10.10.1, and ping 10.10.10.1."
+    ]
+   },
+   {
+    "t": "note",
+    "title": "Why the laptop still cannot reach the internet",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "The switch now knows about 10.10.10.0/24, but the home router at 192.0.2.254 does not, so replies have nowhere to go. A real deployment adds a static route on the router pointing 10.10.10.0/24 at the switch, or lets the firewall do the inter-VLAN routing instead. Deciding which device routes between VLANs is a design choice: routing on the firewall lets you write rules between VLANs, routing on the switch is faster."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Undo"
+   },
+   {
+    "t": "cli",
+    "text": "configure\ninterface vlan 10\nno ip address\nend"
+   }
+  ]
+ },
+ {
+  "id": "lab-voice",
+  "title": "Voice VLAN",
+  "lab": "N04",
+  "blocks": [
+   {
+    "t": "p",
+    "x": [
+     "Desk phones usually have a PC plugged into the back of them, so one switch port serves two devices. The standard design puts the PC in the data VLAN untagged and the phone in the voice VLAN tagged, on the same port. The voice VLAN feature automates the second half: the switch spots a phone and adds the port to the voice VLAN for it."
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "This switch can recognise phones two ways:"
+    ]
+   },
+   {
+    "t": "ul",
+    "items": [
+     {
+      "x": [
+       [
+        "b",
+        "Telephony OUI."
+       ],
+       " The first three bytes of a MAC address identify the manufacturer. The switch keeps a list of phone manufacturers and adds a port to the voice VLAN when it sees one. Simple and works with any phone. "
+      ]
+     },
+     {
+      "x": [
+       [
+        "b",
+        "Auto Voice VLAN."
+       ],
+       " The switch and phone talk over LLDP-MED or CDP. The switch tells the phone which VLAN and priority markings to use, and the phone tags its own traffic. This is the better option where the phones support it. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "This lab uses Telephony OUI because it can be checked without a phone."
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Click path"
+   },
+   {
+    "t": "path",
+    "steps": [
+     "VLAN Management",
+     "Voice VLAN",
+     "Properties"
+    ]
+   },
+   {
+    "t": "ol",
+    "items": [
+     {
+      "x": [
+       "Set Voice VLAN ID to ",
+       [
+        "b",
+        "20"
+       ],
+       ". Leave CoS/802.1p at 5 and DSCP at 46. Apply and accept the warning. "
+      ]
+     },
+     {
+      "x": [
+       "Then set Dynamic Voice VLAN to ",
+       [
+        "b",
+        "Enable Telephony OUI"
+       ],
+       ". Apply. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "warn",
+    "title": "Order matters",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "Do step 1 before step 2. With the voice VLAN still on VLAN 1 the switch refuses with \"Voice VLAN OUI cannot be enabled on Default VLAN\"."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "VLAN Management",
+     "Voice VLAN",
+     "Telephony OUI"
+    ]
+   },
+   {
+    "t": "ol",
+    "start": 3,
+    "items": [
+     {
+      "x": [
+       "Eight manufacturers are preloaded, including Cisco, Avaya and Polycom. Click ",
+       [
+        "b",
+        "Add"
+       ],
+       " and enter the first six hex digits of your phone's MAC address with a description. The lab uses ",
+       [
+        "b",
+        "80:5E:C0"
+       ],
+       " for Yealink. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "VLAN Management",
+     "Interface Settings"
+    ]
+   },
+   {
+    "t": "ol",
+    "start": 4,
+    "items": [
+     {
+      "x": [
+       "GE6, Edit, Interface VLAN Mode ",
+       [
+        "b",
+        "Trunk"
+       ],
+       ". Then in ",
+       [
+        "b",
+        "Port VLAN Membership"
+       ],
+       ", GE6, Join VLAN: native VLAN ",
+       [
+        "b",
+        "10"
+       ],
+       ", tagged VLAN ",
+       [
+        "b",
+        "20"
+       ],
+       ". "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "VLAN Management",
+     "Voice VLAN",
+     "Telephony OUI Interface"
+    ]
+   },
+   {
+    "t": "ol",
+    "start": 5,
+    "items": [
+     {
+      "x": [
+       "GE6, Edit, tick ",
+       [
+        "b",
+        "Telephony OUI VLAN Membership"
+       ],
+       ". Apply. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "CLI"
+   },
+   {
+    "t": "cli",
+    "text": "configure\nvoice vlan id 20\ny\nvoice vlan state oui-enabled\nvoice vlan oui-table add 805ec0 Yealink_phone\ninterface gi6\ndescription LAB-Phone-plus-PC\nswitchport mode trunk\nswitchport trunk native vlan 10\nswitchport trunk allowed vlan 10,20\nvoice vlan enable\nend"
+   },
+   {
+    "t": "h4",
+    "text": "Check"
+   },
+   {
+    "t": "cli",
+    "text": "show voice vlan type oui\nshow interfaces switchport gi6"
+   },
+   {
+    "t": "out",
+    "text": "The Operational Voice VLAN-ID is 20\nCoS: 6\nRemark: No\nOUI table\n   MAC Address - Prefix              Description\n         00:03:6b                    Cisco_phone\n         00:09:6e                       Avaya\n         80:5e:c0                   Yealink_phone\n...\nName: gi6\nAdministrative Mode: trunk\nTrunking Native Mode VLAN: 10\nTrunking VLANs: 10,20"
+   },
+   {
+    "t": "qa",
+    "q": "the PC behind the phone is in which VLAN, and how does its traffic reach the switch?",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "VLAN 10. The phone has a tiny built-in switch. PC frames pass through it untagged, arrive on gi6 untagged, and land in the native VLAN, which is 10. The phone's own frames are tagged 20."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Undo"
+   },
+   {
+    "t": "cli",
+    "text": "configure\ninterface gi6\nno voice vlan enable\nno switchport trunk allowed vlan\nno switchport trunk native vlan\nno switchport mode\nno description\nexit\nno voice vlan oui-table\nno voice vlan state\nno voice vlan id\ny\nend"
+   }
+  ]
+ },
+ {
+  "id": "lab-qos",
+  "title": "QoS for voice",
+  "lab": "N05",
+  "blocks": [
+   {
+    "t": "p",
+    "x": [
+     "A voice call is a steady stream of small packets, about 50 a second in each direction. It needs very little bandwidth and tolerates almost no delay. When a port is busy, packets queue. Without QoS a voice packet waits behind a file download and the call breaks up. With QoS it goes into a priority queue and leaves first."
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "Three things have to be true for that to happen:"
+    ]
+   },
+   {
+    "t": "ol",
+    "items": [
+     {
+      "x": [
+       [
+        "b",
+        "Marking."
+       ],
+       " The phone labels its packets. In the IP header that label is DSCP, and voice uses value 46 (called EF). In the VLAN tag it is CoS, and voice uses 5. "
+      ]
+     },
+     {
+      "x": [
+       [
+        "b",
+        "Trust."
+       ],
+       " The switch believes the label instead of ignoring or overwriting it. "
+      ]
+     },
+     {
+      "x": [
+       [
+        "b",
+        "Queuing."
+       ],
+       " The switch maps that label to a high-priority queue on the way out. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "note",
+    "title": "What this switch does out of the box",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "QoS is already on. The mode is Basic, the trust setting is DSCP, every port trusts, and DSCP 46 already maps to queue 8, the highest of eight. A phone that marks EF gets priority through this switch with no configuration at all. So the real question on any network is rarely \"is QoS enabled\" and more often \"are the phones marking, does every hop trust and queue, and is anything actually congested\"."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Click path: read the current state"
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Quality of Service",
+     "General",
+     "QoS Properties"
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "QoS Mode: ",
+     [
+      "b",
+      "Disable"
+     ],
+     ", ",
+     [
+      "b",
+      "Basic"
+     ],
+     " or ",
+     [
+      "b",
+      "Advanced"
+     ],
+     ". This is the toggle. It should read Basic."
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Quality of Service",
+     "QoS Basic Mode",
+     "Global Settings"
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "Trust Mode: ",
+     [
+      "b",
+      "CoS/802.1p"
+     ],
+     ", ",
+     [
+      "b",
+      "DSCP"
+     ],
+     " or ",
+     [
+      "b",
+      "CoS/802.1p-DSCP"
+     ],
+     ". It should read DSCP."
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Quality of Service",
+     "QoS Basic Mode",
+     "Interface Settings"
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "QoS State per port. Unticking a port makes the switch ignore markings arriving there and treat everything as best effort. That is how you stop a PC from marking its own traffic as voice."
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Quality of Service",
+     "General",
+     "DSCP to Queue"
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "The table that decides which queue each DSCP value uses. Find 46 and confirm it says queue 8."
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Quality of Service",
+     "General",
+     "Queue"
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "How the eight queues are served: strict priority (always empty the higher queue first) or weighted round robin (share by weight). Voice belongs in a strict priority queue."
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "CLI"
+   },
+   {
+    "t": "cli",
+    "text": "show qos\nshow qos interface gi6\nshow qos map dscp-queue"
+   },
+   {
+    "t": "out",
+    "text": "Qos: Basic mode\nBasic trust: dscp\n\nEthernet gi6\nDefault CoS: 0\nTrust mode: enable\n\nDscp-queue map:\n     d1 : d2 0  1  2  3  4  5  6  7  8  9\n     -------------------------------------\n      0 :   02 01 01 01 01 01 01 01 01 03\n      1 :   03 03 03 03 03 03 07 04 04 04\n      2 :   04 04 04 04 07 05 05 05 05 05\n      3 :   05 05 08 06 06 06 06 06 06 06\n      4 :   07 08 08 08 08 08 08 08 07 07\n      5 :   07 07 07 07 07 07 07 07 07 07\n      6 :   07 07 07 07"
+   },
+   {
+    "t": "p",
+    "x": [
+     "To read the map, split the DSCP value into tens (row) and units (column). DSCP 46 is row 4, column 6: queue 08. DSCP 0, ordinary traffic, is row 0, column 0: queue 02."
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Change it and put it back"
+   },
+   {
+    "t": "p",
+    "x": [
+     "The commands that set what the switch already does, so you know what they look like, plus turning trust off on one port:"
+    ]
+   },
+   {
+    "t": "cli",
+    "text": "configure\nqos basic\nqos trust dscp\ninterface gi5\nno qos trust\n! gi5 now ignores markings from the PC\nqos trust\nend"
+   },
+   {
+    "t": "warn",
+    "title": "Changing QoS Mode is not harmless",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "Moving between Basic and Advanced discards settings that only exist in the mode you leave, such as policies and class maps. On a production switch, read the mode. Do not flip it to see what happens."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Prove it with a capture"
+   },
+   {
+    "t": "p",
+    "x": [
+     "Markings are visible in Wireshark. After ",
+     [
+      "a",
+      "lab 9",
+      "#lab-ops"
+     ],
+     " sets up port mirroring, capture a call and apply the display filter ",
+     [
+      "code",
+      "ip.dsfield.dscp == 46"
+     ],
+     ". If voice packets show DSCP 0, the phone or the phone system is not marking, and no switch setting will fix that."
+    ]
+   },
+   {
+    "t": "qa",
+    "q": "the switch has QoS on and the calls are still choppy. Name three places to look.",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "Whether the phones mark at all (capture and look). Whether the internet router or firewall prioritises voice on the WAN link, which is nearly always the narrowest point and where queuing actually happens. Whether the problem is QoS at all: Wi-Fi, a duplex mismatch, a faulty cable or the provider can all produce the same symptom. Port error counters under Status and Statistics › Interface are a quick first look."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "qa",
+    "q": "why not just trust markings on every port?",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "Any device can set DSCP 46 on its own packets. If every port trusts, any PC can put its traffic in the voice queue. The usual design trusts phone ports and uplinks, and either distrusts or re-marks PC-only ports. That line is called the trust boundary."
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lab-portsec",
+  "title": "Port security",
+  "lab": "N06",
+  "blocks": [
+   {
+    "t": "p",
+    "x": [
+     "Port security limits which, or how many, MAC addresses may use a port. It stops someone unplugging a desk PC and attaching their own switch or access point, and it blunts attacks that flood the switch with fake addresses. It is a blunt tool, since MAC addresses can be copied, but it costs nothing and catches the everyday cases."
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Click path"
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Security",
+     "Port Security"
+    ]
+   },
+   {
+    "t": "ol",
+    "items": [
+     {
+      "x": [
+       "Select ",
+       [
+        "b",
+        "GE7"
+       ],
+       ", ",
+       [
+        "b",
+        "Edit"
+       ],
+       ". "
+      ]
+     },
+     {
+      "x": [
+       "Learning Mode ",
+       [
+        "b",
+        "Limited Dynamic Lock"
+       ],
+       ". Max No. of Addresses Allowed ",
+       [
+        "b",
+        "2"
+       ],
+       ". "
+      ]
+     },
+     {
+      "x": [
+       "Action on Violation ",
+       [
+        "b",
+        "Shutdown"
+       ],
+       ". Tick ",
+       [
+        "b",
+        "Trap"
+       ],
+       ", frequency ",
+       [
+        "b",
+        "60"
+       ],
+       ". "
+      ]
+     },
+     {
+      "x": [
+       "Tick Interface Status ",
+       [
+        "b",
+        "Lock"
+       ],
+       ". Apply. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "table",
+    "heads": [
+     "Learning mode",
+     "What it does"
+    ],
+    "rows": [
+     [
+      [
+       "Classic Lock"
+      ],
+      [
+       "Freezes the addresses already learned. Nothing new is accepted."
+      ]
+     ],
+     [
+      [
+       "Limited Dynamic Lock"
+      ],
+      [
+       "Accepts up to the maximum, and forgets them when they age out or the link drops. The usual choice for desks."
+      ]
+     ],
+     [
+      [
+       "Secure Permanent"
+      ],
+      [
+       "Learns up to the maximum and keeps them across reboots once saved."
+      ]
+     ],
+     [
+      [
+       "Secure Delete on Reset"
+      ],
+      [
+       "Same, but forgets them on reboot."
+      ]
+     ]
+    ]
+   },
+   {
+    "t": "table",
+    "heads": [
+     "Action on violation",
+     "What happens to the extra device"
+    ],
+    "rows": [
+     [
+      [
+       "Discard"
+      ],
+      [
+       "Its frames are dropped. The port stays up."
+      ]
+     ],
+     [
+      [
+       "Forward"
+      ],
+      [
+       "Its frames pass, but the address is not learned. Only useful for logging."
+      ]
+     ],
+     [
+      [
+       "Shutdown"
+      ],
+      [
+       "Its frames are dropped and the port is disabled until someone reactivates it."
+      ]
+     ]
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "CLI"
+   },
+   {
+    "t": "cli",
+    "text": "configure\ninterface gi7\ndescription LAB-Secured-Port\nswitchport mode access\nswitchport access vlan 10\nport security mode max-addresses\nport security max 2\nport security discard-shutdown trap 60\nend"
+   },
+   {
+    "t": "h4",
+    "text": "Check"
+   },
+   {
+    "t": "cli",
+    "text": "show ports security"
+   },
+   {
+    "t": "out",
+    "text": "  Port      status      Learning       Action    Maximum    Trap   Frequency\n--------- ---------- --------------- ---------- --------- -------- ----------\n   gi7     Enabled    Max-Addresses  Discard &      2     Enabled      60\n                                     Shutdown"
+   },
+   {
+    "t": "h4",
+    "text": "Trip it on purpose"
+   },
+   {
+    "t": "p",
+    "x": [
+     "Plug a small unmanaged switch into gi7 with three devices behind it, or plug in three different laptops one after another within a few minutes. The third address shuts the port. Then recover it:"
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Port Management",
+     "Error Recovery Settings"
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "The suspended port is listed at the bottom. Select it and click ",
+     [
+      "b",
+      "Reactivate"
+     ],
+     ". The same page sets automatic recovery: tick ",
+     [
+      "b",
+      "Port Security"
+     ],
+     " and set the interval, and the port re-enables itself after that many seconds."
+    ]
+   },
+   {
+    "t": "cli",
+    "text": "configure\nerrdisable recovery cause port-security\nerrdisable recovery interval 300\nend\nshow errdisable recovery\n! bring one port back by hand\nset interface active gi7"
+   },
+   {
+    "t": "p",
+    "x": [
+     [
+      "tag",
+      "not run"
+     ],
+     " ",
+     [
+      "code",
+      "set interface active"
+     ],
+     " was not run here because no port was suspended."
+    ]
+   },
+   {
+    "t": "qa",
+    "q": "a desk has a phone with a PC behind it. What maximum do you set?",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "At least 2, one for the phone and one for the PC. Some phones briefly show a second address while booting, so 3 avoids false alarms. Setting 1 on a phone port is the classic way to lock out a whole office on Monday morning."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Undo"
+   },
+   {
+    "t": "cli",
+    "text": "configure\ninterface gi7\nno port security\nno port security max\nno port security mode\nno switchport access vlan\nno description\nexit\nno errdisable recovery interval\nno errdisable recovery cause port-security\nend"
+   }
+  ]
+ },
+ {
+  "id": "lab-dot1x",
+  "title": "802.1X",
+  "lab": "N07",
+  "blocks": [
+   {
+    "t": "p",
+    "x": [
+     "Port security asks \"have I seen this MAC address\". 802.1X asks \"who are you, and can you prove it\". A port stays closed until the device or user behind it authenticates. It involves three parties:"
+    ]
+   },
+   {
+    "t": "ul",
+    "items": [
+     {
+      "x": [
+       "The ",
+       [
+        "b",
+        "supplicant"
+       ],
+       ": the PC or phone, presenting a username and password or a certificate. "
+      ]
+     },
+     {
+      "x": [
+       "The ",
+       [
+        "b",
+        "authenticator"
+       ],
+       ": the switch. It makes no decision itself. It passes the conversation along. "
+      ]
+     },
+     {
+      "x": [
+       "The ",
+       [
+        "b",
+        "authentication server"
+       ],
+       ": a RADIUS server such as Windows NPS, Cisco ISE or FreeRADIUS, which checks the credentials against a directory and answers accept or reject. It can also tell the switch which VLAN to put that user in. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "Without a RADIUS server you can still build the whole switch side and watch a port fall back to the guest VLAN, which is what the first half of this lab does. The second half covers the choice of server, certificates, and letting the server pick the VLAN."
+    ]
+   },
+   {
+    "t": "warn",
+    "title": "The way people lock themselves out",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "802.1X is switched on globally and then per port. Every port defaults to ",
+       [
+        "b",
+        "Force Authorized"
+       ],
+       ", meaning open. Only ever set lab ports to ",
+       [
+        "b",
+        "Auto"
+       ],
+       ". Setting gi1 or gi10 to Auto with no working RADIUS server cuts off management."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Click path"
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Security",
+     "RADIUS Client"
+    ]
+   },
+   {
+    "t": "ol",
+    "items": [
+     {
+      "x": [
+       "Under the RADIUS table click ",
+       [
+        "b",
+        "Add"
+       ],
+       ". Server IP ",
+       [
+        "b",
+        "192.0.2.10"
+       ],
+       " (a placeholder), Key String ",
+       [
+        "b",
+        "LabRadiusKey123"
+       ],
+       ", Usage Type ",
+       [
+        "b",
+        "802.1X"
+       ],
+       ". Apply. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Security",
+     "802.1X Authentication",
+     "Properties"
+    ]
+   },
+   {
+    "t": "ol",
+    "start": 2,
+    "items": [
+     {
+      "x": [
+       "Tick Port-Based Authentication ",
+       [
+        "b",
+        "Enable"
+       ],
+       ". Authentication Method ",
+       [
+        "b",
+        "RADIUS"
+       ],
+       ". "
+      ]
+     },
+     {
+      "x": [
+       "Tick Guest VLAN ",
+       [
+        "b",
+        "Enable"
+       ],
+       " and choose Guest VLAN ID ",
+       [
+        "b",
+        "30"
+       ],
+       ". Apply. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Security",
+     "802.1X Authentication",
+     "Host and Session Authentication"
+    ]
+   },
+   {
+    "t": "ol",
+    "start": 4,
+    "items": [
+     {
+      "x": [
+       "GE5, Edit, Host Authentication ",
+       [
+        "b",
+        "Multiple Sessions"
+       ],
+       ". Each device on the port authenticates separately, which is what a phone-plus-PC port needs. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Security",
+     "802.1X Authentication",
+     "Port Authentication"
+    ]
+   },
+   {
+    "t": "ol",
+    "start": 5,
+    "items": [
+     {
+      "x": [
+       "GE5, Edit. Administrative Port Control ",
+       [
+        "b",
+        "Auto"
+       ],
+       ". "
+      ]
+     },
+     {
+      "x": [
+       "Tick ",
+       [
+        "b",
+        "Guest VLAN"
+       ],
+       ", ",
+       [
+        "b",
+        "802.1x Based Authentication"
+       ],
+       " and ",
+       [
+        "b",
+        "MAC Based Authentication"
+       ],
+       ". "
+      ]
+     },
+     {
+      "x": [
+       "Tick ",
+       [
+        "b",
+        "Periodic Reauthentication"
+       ],
+       ", period 3600. Apply. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "MAC Based Authentication is the fallback for devices that cannot do 802.1X, such as printers. The switch sends the device's MAC address to RADIUS as if it were a username."
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "CLI"
+   },
+   {
+    "t": "cli",
+    "text": "configure\nradius-server host 192.0.2.10 key LabRadiusKey123 priority 1 usage dot1.x\ndot1x system-auth-control\ninterface vlan 30\ndot1x guest-vlan\nexit\ninterface gi5\ndot1x host-mode multi-sessions\ndot1x authentication 802.1x mac\ndot1x guest-vlan enable\ndot1x reauthentication\ndot1x timeout reauth-period 3600\ndot1x port-control auto\nend"
+   },
+   {
+    "t": "h4",
+    "text": "Check"
+   },
+   {
+    "t": "cli",
+    "text": "show dot1x interface gi5"
+   },
+   {
+    "t": "out",
+    "text": "Authentication is enabled\nAuthenticating Servers: Radius\nGuest VLAN: VLAN 30, timeout: immediately\ngi5\n Authenticator is enabled\n Host mode: multi-sessions\n Authentication methods: 802.1x+mac\n Port Administrated Status: auto\n Guest VLAN: enabled\n Reauthentication is enabled\n Reauthentication period: 3600 sec\n Number of Authorized Hosts: 0"
+   },
+   {
+    "t": "p",
+    "x": [
+     "Plug a laptop into gi5. With no RADIUS server answering, it lands in VLAN 30. ",
+     [
+      "b",
+      "Security › 802.1X Authentication › Authenticated Hosts"
+     ],
+     " lists devices that did authenticate, once a server exists."
+    ]
+   },
+   {
+    "t": "qa",
+    "q": "the RADIUS server goes down on a Monday. What happens to desks set to Auto?",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "Devices already authenticated stay connected until their next reauthentication. New connections, and anything that reauthenticates, fail and drop to the guest VLAN or get nothing. That is why production designs use two RADIUS servers and decide in advance what a port does when neither answers."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Undo"
+   },
+   {
+    "t": "cli",
+    "text": "configure\ninterface gi5\nno dot1x port-control\nno dot1x timeout reauth-period\nno dot1x reauthentication\nno dot1x guest-vlan enable\nno dot1x authentication\nno dot1x host-mode\nexit\ninterface vlan 30\nno dot1x guest-vlan\nexit\nno dot1x system-auth-control\nno radius-server host 192.0.2.10\nend"
+   },
+   {
+    "t": "h3",
+    "text": "Does 802.1X need a Windows server?"
+   },
+   {
+    "t": "p",
+    "x": [
+     "No. It needs a RADIUS server, and Windows Server is only one of several. Whether certificates are involved depends on the login method chosen, not on the server."
+    ]
+   },
+   {
+    "t": "table",
+    "heads": [
+     "RADIUS server",
+     "Cost and effort",
+     "Good for"
+    ],
+    "rows": [
+     [
+      [
+       "None"
+      ],
+      [
+       "Nothing to install"
+      ],
+      [
+       "Building the switch side and watching the guest VLAN fallback, as in the lab above"
+      ]
+     ],
+     [
+      [
+       "The switch's own built-in RADIUS server"
+      ],
+      [
+       "Already there, a few clicks"
+      ],
+      [
+       "Learning how users, groups and VLANs are defined. See the note below"
+      ]
+     ],
+     [
+      [
+       "FreeRADIUS"
+      ],
+      [
+       "Free. Runs on any Linux machine, a Raspberry Pi, a virtual machine or Docker"
+      ],
+      [
+       "A complete working home lab, and plenty of real networks"
+      ]
+     ],
+     [
+      [
+       "Windows Server with the NPS role"
+      ],
+      [
+       "Needs a Windows Server licence and Active Directory"
+      ],
+      [
+       "Offices that already log in with Active Directory accounts"
+      ]
+     ],
+     [
+      [
+       "Cisco ISE, Aruba ClearPass, cloud RADIUS services"
+      ],
+      [
+       "Paid products"
+      ],
+      [
+       "Larger organisations. Cloud RADIUS is the usual answer where accounts live only in Microsoft Entra ID or Google Workspace, since neither speaks RADIUS on its own"
+      ]
+     ]
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Where certificates come in"
+   },
+   {
+    "t": "table",
+    "heads": [
+     "Method",
+     "What the device presents",
+     "Certificates needed"
+    ],
+    "rows": [
+     [
+      [
+       "MAC-based"
+      ],
+      [
+       "Its MAC address"
+      ],
+      [
+       "None. Weakest, since MAC addresses can be copied. Used for printers and similar"
+      ]
+     ],
+     [
+      [
+       "PEAP"
+      ],
+      [
+       "Username and password"
+      ],
+      [
+       "One, on the RADIUS server, so devices can check they are talking to the real one. This is the common choice"
+      ]
+     ],
+     [
+      [
+       "EAP-TLS"
+      ],
+      [
+       "Its own certificate"
+      ],
+      [
+       "One on the server and one on every device, which means running a certificate authority. Strongest and most work"
+      ]
+     ]
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "For a home lab, FreeRADIUS creates a set of test certificates when it is installed, which is enough for PEAP. A Windows PC will warn that it does not recognise the server certificate. In a lab you accept that. In production the certificate comes from an authority the PCs already trust."
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Let RADIUS choose the VLAN"
+   },
+   {
+    "t": "p",
+    "x": [
+     "So far every device on gi5 lands in VLAN 10 because the port is in VLAN 10. With RADIUS VLAN assignment the server's answer includes a VLAN number, and the switch moves the port there for that login. The same wall socket puts a staff member in Data and a contractor in Guest."
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Security",
+     "802.1X Authentication",
+     "Port Authentication"
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "GE5, Edit, set ",
+     [
+      "b",
+      "RADIUS VLAN Assignment"
+     ],
+     " to ",
+     [
+      "b",
+      "Static"
+     ],
+     ". Apply."
+    ]
+   },
+   {
+    "t": "cli",
+    "text": "configure\ninterface gi5\ndot1x radius-attributes vlan\nend"
+   },
+   {
+    "t": "p",
+    "x": [
+     "The server sends three attributes with its accept message. In FreeRADIUS a user entry looks like this. ",
+     [
+      "tag",
+      "not run"
+     ],
+     " No FreeRADIUS server was set up for this guide, so these two snippets are the standard form, not something tested here."
+    ]
+   },
+   {
+    "t": "text",
+    "text": "! clients.conf: allow the switch to ask\nclient lab-switch {\n    ipaddr = 192.0.2.67\n    secret = LabRadiusKey123\n}\n\n! users file: one person, placed in VLAN 10\nalice  Cleartext-Password := \"LabUser12345\"\n       Tunnel-Type = VLAN,\n       Tunnel-Medium-Type = IEEE-802,\n       Tunnel-Private-Group-Id = \"10\""
+   },
+   {
+    "t": "p",
+    "x": [
+     "Then point the switch's RADIUS client at the FreeRADIUS machine's address instead of the 192.0.2.10 placeholder."
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "The switch's built-in RADIUS server"
+   },
+   {
+    "t": "p",
+    "x": [
+     "The switch can act as a small RADIUS server with its own list of users and groups, and each group can carry a VLAN."
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Security",
+     "RADIUS Server"
+    ]
+   },
+   {
+    "t": "ol",
+    "items": [
+     {
+      "x": [
+       [
+        "b",
+        "RADIUS Server Global Settings"
+       ],
+       ": enable. "
+      ]
+     },
+     {
+      "x": [
+       [
+        "b",
+        "RADIUS Server Keys"
+       ],
+       ": set the default key. "
+      ]
+     },
+     {
+      "x": [
+       [
+        "b",
+        "RADIUS Server Groups"
+       ],
+       ": Add ",
+       [
+        "b",
+        "STAFF"
+       ],
+       ", VLAN ID ",
+       [
+        "b",
+        "10"
+       ],
+       ". "
+      ]
+     },
+     {
+      "x": [
+       [
+        "b",
+        "RADIUS Server Users"
+       ],
+       ": Add ",
+       [
+        "b",
+        "alice"
+       ],
+       ", group STAFF, a password. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "cli",
+    "text": "configure\nradius server enable\nradius server nas secret key LabRadiusKey123 default\nradius server group STAFF\nvlan id 10\nexit\nradius server user username alice group STAFF password LabUser12345\nend\nshow radius server configuration\nshow radius server group"
+   },
+   {
+    "t": "out",
+    "text": "Radius Server Status: Enabled\nAuthentication UDP port: 1812 (default)\n\nGroup STAFF\n  VLAN: 10\n  Privilege Level: 1 (default)\n  Group Users: alice"
+   },
+   {
+    "t": "note",
+    "title": "What was and was not tested",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "The switch accepted all of these commands. Nobody logged in against it, because no device was plugged into a lab port, so whether this switch will authenticate its own ports against its own built-in server is unproven. It is designed mainly to serve other switches and access points. Treat it as a way to learn the user and group model, and use FreeRADIUS for a lab that has to work end to end."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "cli",
+    "text": "configure\nno radius server user username alice\nno radius server group STAFF\nno radius server nas secret default\nno radius server enable\ninterface gi5\nno dot1x radius-attributes vlan\nend"
+   }
+  ]
+ },
+ {
+  "id": "lab-l2",
+  "title": "DHCP snooping, ARP inspection, source guard, BPDU guard, storm control",
+  "lab": "N08",
+  "blocks": [
+   {
+    "t": "p",
+    "x": [
+     "Five protections that guard against things going wrong inside the building, whether by accident or on purpose. They build on each other, so the order matters."
+    ]
+   },
+   {
+    "t": "table",
+    "heads": [
+     "Feature",
+     "Stops",
+     "How"
+    ],
+    "rows": [
+     [
+      [
+       "DHCP snooping"
+      ],
+      [
+       "Someone plugging in a home router that starts handing out addresses"
+      ],
+      [
+       "DHCP server replies are only accepted from ports you mark trusted. The switch also records which address each device was given."
+      ]
+     ],
+     [
+      [
+       "ARP inspection"
+      ],
+      [
+       "A device claiming to be the gateway to intercept traffic"
+      ],
+      [
+       "ARP replies are checked against the snooping records."
+      ]
+     ],
+     [
+      [
+       "IP source guard"
+      ],
+      [
+       "A device using an address it was not given"
+      ],
+      [
+       "Traffic is dropped unless source IP and port match the snooping records."
+      ]
+     ],
+     [
+      [
+       "BPDU guard"
+      ],
+      [
+       "An unexpected switch on a desk port, and the loops that follow"
+      ],
+      [
+       "The port shuts if it hears spanning tree messages."
+      ]
+     ],
+     [
+      [
+       "Storm control"
+      ],
+      [
+       "A loop or faulty device flooding the network"
+      ],
+      [
+       "Broadcast or multicast above a threshold is dropped."
+      ]
+     ]
+    ]
+   },
+   {
+    "t": "warn",
+    "title": "Snooping breaks DHCP if the uplink is not trusted",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "Enable snooping on a VLAN whose DHCP server is reached through an untrusted port and every device in that VLAN stops getting addresses. This lab only enables it on VLAN 10 and trusts gi8. Do not enable it on VLAN 1 here."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Click path"
+   },
+   {
+    "t": "path",
+    "steps": [
+     "IPv4 Configuration",
+     "DHCP Snooping/Relay",
+     "Properties"
+    ]
+   },
+   {
+    "t": "ol",
+    "items": [
+     {
+      "x": [
+       "Tick DHCP Snooping Status ",
+       [
+        "b",
+        "Enable"
+       ],
+       ". Apply. "
+      ]
+     },
+     {
+      "x": [
+       "In the same folder, ",
+       [
+        "b",
+        "Interface Settings"
+       ],
+       ": Add, VLAN ",
+       [
+        "b",
+        "10"
+       ],
+       ", tick DHCP Snooping. Apply. "
+      ]
+     },
+     {
+      "x": [
+       [
+        "b",
+        "DHCP Snooping Trusted Interfaces"
+       ],
+       ": GE8, Edit, Trusted Interface ",
+       [
+        "b",
+        "Yes"
+       ],
+       ". Apply. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "That folder may be labelled DHCP Relay. It is the one containing DHCP Snooping Trusted Interfaces and DHCP Snooping Binding Database."
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Security",
+     "ARP Inspection"
+    ]
+   },
+   {
+    "t": "ol",
+    "start": 4,
+    "items": [
+     {
+      "x": [
+       [
+        "b",
+        "Properties"
+       ],
+       ": tick ARP Inspection Status. Apply. "
+      ]
+     },
+     {
+      "x": [
+       [
+        "b",
+        "Interface Settings"
+       ],
+       ": GE8, Edit, Trusted ",
+       [
+        "b",
+        "Yes"
+       ],
+       ". "
+      ]
+     },
+     {
+      "x": [
+       [
+        "b",
+        "VLAN Settings"
+       ],
+       ": move VLAN ",
+       [
+        "b",
+        "10"
+       ],
+       " to Enabled VLANs. Apply. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Security",
+     "IP Source Guard"
+    ]
+   },
+   {
+    "t": "ol",
+    "start": 7,
+    "items": [
+     {
+      "x": [
+       [
+        "b",
+        "Properties"
+       ],
+       ": tick IP Source Guard. Apply. ",
+       [
+        "b",
+        "Interface Settings"
+       ],
+       ": GE7, Edit, tick IP Source Guard. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Spanning Tree",
+     "STP Interface Settings"
+    ]
+   },
+   {
+    "t": "ol",
+    "start": 8,
+    "items": [
+     {
+      "x": [
+       "GE7, Edit. Edge Port ",
+       [
+        "b",
+        "Enable"
+       ],
+       ", tick ",
+       [
+        "b",
+        "BPDU Guard"
+       ],
+       ". Apply. Edge Port also lets the port start forwarding at once instead of waiting through spanning tree's listening period. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Security",
+     "Storm Control",
+     "Storm Control Settings"
+    ]
+   },
+   {
+    "t": "ol",
+    "start": 9,
+    "items": [
+     {
+      "x": [
+       "GE7, Edit. Enable Broadcast and Multicast storm control, threshold ",
+       [
+        "b",
+        "10"
+       ],
+       " percent. Apply. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "CLI"
+   },
+   {
+    "t": "cli",
+    "text": "configure\nip dhcp snooping\nip dhcp snooping vlan 10\nip arp inspection\nip arp inspection vlan 10\nip source-guard\ninterface gi8\nip dhcp snooping trust\nip arp inspection trust\nexit\ninterface gi7\nswitchport access vlan 10\nip source-guard\nspanning-tree portfast\nspanning-tree bpduguard enable\nstorm-control broadcast level 10\nstorm-control multicast level 10\nexit\nerrdisable recovery cause stp-bpdu-guard\nend"
+   },
+   {
+    "t": "h4",
+    "text": "Check"
+   },
+   {
+    "t": "cli",
+    "text": "show ip dhcp snooping\nshow ip arp inspection\nshow storm-control interface gi7"
+   },
+   {
+    "t": "out",
+    "text": "DHCP snooping is Enabled\nDHCP snooping is configured on following VLANs: 10\n Interface    Trusted\n----------- ------------\ngi8         Yes\n\nIP ARP inspection is Enabled\nIP ARP inspection is configured on following VLANs: 10\n\ngi7\n  Broadcast\n    Rate: 10%\n    Action: Drop"
+   },
+   {
+    "t": "p",
+    "x": [
+     "To watch BPDU guard fire, connect gi7 to any spare port on this same switch with one cable. The port hears the switch's own spanning tree messages and shuts within a second or two. Reactivate it as in lab 6."
+    ]
+   },
+   {
+    "t": "qa",
+    "q": "which ports should be trusted for DHCP snooping?",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "Only ports that lead toward the real DHCP server: uplinks to other switches or the router, and the server's own port. Never desk ports. Trust follows the path to the server."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Undo"
+   },
+   {
+    "t": "cli",
+    "text": "configure\ninterface gi7\nno ip source-guard\nno storm-control broadcast\nno storm-control multicast\nno spanning-tree bpduguard\nspanning-tree portfast auto\nno switchport access vlan\nexit\ninterface gi8\nno ip arp inspection trust\nno ip dhcp snooping trust\nexit\nno ip source-guard\nno ip arp inspection vlan 10\nno ip arp inspection\nno ip dhcp snooping vlan 10\nno ip dhcp snooping\nno errdisable recovery cause stp-bpdu-guard\nend"
+   }
+  ]
+ },
+ {
+  "id": "lab-ops",
+  "title": "Spanning tree, link aggregation and port mirroring",
+  "lab": "N09",
+  "blocks": [
+   {
+    "t": "h3",
+    "text": "Spanning tree: choose the root on purpose"
+   },
+   {
+    "t": "p",
+    "x": [
+     "Spanning tree stops loops by blocking redundant links. The switches elect one root bridge and every path is calculated toward it. The election goes to the lowest priority number, and every switch ships at 32768, so by default the winner is effectively random. The core switch should be made root deliberately."
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Spanning Tree",
+     "STP Status & Global Settings"
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "Shows the mode (RSTP here), this switch's bridge ID and the root bridge ID. Set Priority to ",
+     [
+      "b",
+      "4096"
+     ],
+     " and Apply to make this switch root."
+    ]
+   },
+   {
+    "t": "cli",
+    "text": "configure\nspanning-tree priority 4096\nspanning-tree loopback-guard\nend\nshow spanning-tree"
+   },
+   {
+    "t": "p",
+    "x": [
+     "Before the change it reads like this. Afterwards the priority shows 4096."
+    ]
+   },
+   {
+    "t": "out",
+    "text": "Spanning tree enabled mode: RSTP\n  Root ID    Priority:   32768\n             This switch is the root\nInterfaces\n  Name     State   Prio.Nbr    Cost    Sts   Role PortFast\n   gi1    enabled    128.1    20000    Frw   Desg   Yes\n  gi10    enabled   128.10    20000    Frw   Desg   Yes"
+   },
+   {
+    "t": "p",
+    "x": [
+     "Undo with ",
+     [
+      "code",
+      "no spanning-tree priority"
+     ],
+     " and ",
+     [
+      "code",
+      "no spanning-tree loopback-guard"
+     ],
+     "."
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "Link aggregation: two cables acting as one"
+   },
+   {
+    "t": "p",
+    "x": [
+     "A LAG bundles ports into one logical link for more capacity and for survival if a cable fails. LACP is the protocol the two ends use to agree on the bundle. Both ends must be configured, or spanning tree will block one of the cables."
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Port Management",
+     "Link Aggregation",
+     "LAG Management"
+    ]
+   },
+   {
+    "t": "ol",
+    "items": [
+     {
+      "x": [
+       "Select ",
+       [
+        "b",
+        "LAG 1"
+       ],
+       ", Edit. Name ",
+       [
+        "b",
+        "LAB-LAG"
+       ],
+       ", tick ",
+       [
+        "b",
+        "LACP"
+       ],
+       ". "
+      ]
+     },
+     {
+      "x": [
+       "Move ",
+       [
+        "b",
+        "GE3"
+       ],
+       " and ",
+       [
+        "b",
+        "GE4"
+       ],
+       " into LAG Members. Apply. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "cli",
+    "text": "configure\ninterface range gi3-4\nchannel-group 1 mode auto\nexit\ninterface Port-channel1\ndescription LAB-LAG\nswitchport mode trunk\nend\nshow interfaces switchport Po1"
+   },
+   {
+    "t": "p",
+    "x": [
+     [
+      "code",
+      "mode auto"
+     ],
+     " means LACP. ",
+     [
+      "code",
+      "mode on"
+     ],
+     " is a static bundle with no negotiation. From now on configure VLANs on ",
+     [
+      "code",
+      "Port-channel1"
+     ],
+     ", not on the member ports."
+    ]
+   },
+   {
+    "t": "cli",
+    "text": "configure\ninterface Port-channel1\nno description\nno switchport mode\nexit\ninterface range gi3-4\nno channel-group\nend"
+   },
+   {
+    "t": "h3",
+    "text": "Port mirroring: see the traffic"
+   },
+   {
+    "t": "p",
+    "x": [
+     "A mirror, which Cisco calls SPAN, copies everything on one port to another where a PC running Wireshark is listening. This is how you check DSCP markings, find out what a mystery device is doing, or prove a problem is not the network."
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Status and Statistics",
+     "SPAN & RSPAN",
+     "Session Destinations"
+    ]
+   },
+   {
+    "t": "ol",
+    "items": [
+     {
+      "x": [
+       "Add. Session ID ",
+       [
+        "b",
+        "1"
+       ],
+       ", Destination Type ",
+       [
+        "b",
+        "Local Interface"
+       ],
+       ", Port ",
+       [
+        "b",
+        "GE2"
+       ],
+       ". Apply. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Status and Statistics",
+     "SPAN & RSPAN",
+     "Session Sources"
+    ]
+   },
+   {
+    "t": "ol",
+    "start": 2,
+    "items": [
+     {
+      "x": [
+       "Add. Session ID ",
+       [
+        "b",
+        "1"
+       ],
+       ", Source Interface ",
+       [
+        "b",
+        "GE5"
+       ],
+       ", Monitor Type ",
+       [
+        "b",
+        "Rx and Tx"
+       ],
+       ". Apply. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "cli",
+    "text": "configure\nmonitor session 1 destination interface gi2\nmonitor session 1 source interface gi5 both\nend"
+   },
+   {
+    "t": "p",
+    "x": [
+     "While it is a mirror destination, gi2 is taken out of all VLANs and carries only the copied traffic. Plug the Wireshark PC into gi2 and start a capture."
+    ]
+   },
+   {
+    "t": "cli",
+    "text": "configure\nno monitor session 1 source interface gi5\nno monitor session 1 destination\nend"
+   },
+   {
+    "t": "qa",
+    "q": "why does mirroring need care on a production network?",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "The destination port receives a copy of everything the source sees, which can include passwords and private conversations. It can also be overrun if the source is busier than the destination can carry. It needs permission, a reason, and removing when you are done."
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lab-harden",
+  "title": "Harden the management side",
+  "lab": "N10",
+  "blocks": [
+   {
+    "t": "p",
+    "x": [
+     "Everything so far protected the network from its users. This lab protects the switch itself. It works as an audit: each row is something found on this switch as it stood, and what to do about it."
+    ]
+   },
+   {
+    "t": "table",
+    "heads": [
+     "Found",
+     "Why it matters",
+     "Fix"
+    ],
+    "rows": [
+     [
+      [
+       "HTTP management open on port 80"
+      ],
+      [
+       "Logins over HTTP can be read on the wire"
+      ],
+      [
+       [
+        "b",
+        "Security › TCP/UDP Services"
+       ],
+       ", untick HTTP"
+      ]
+     ],
+     [
+      [
+       "HTTPS certificate expired in February 2025"
+      ],
+      [
+       "It is the factory self-signed one. Browsers warn, and people learn to click through warnings"
+      ],
+      [
+       [
+        "b",
+        "Security › SSL Server › SSL Server Authentication Settings"
+       ],
+       ", select certificate 1, Edit, regenerate"
+      ]
+     ],
+     [
+      [
+       "Firmware 3.2.1.1, dated February 2023"
+      ],
+      [
+       "Later releases fix security bugs"
+      ],
+      [
+       "Download from Cisco, then ",
+       [
+        "b",
+        "Administration › File Management › Firmware Operations"
+       ]
+      ]
+     ],
+     [
+      [
+       "Management address comes from DHCP"
+      ],
+      [
+       "The switch can move address, and monitoring loses it"
+      ],
+      [
+       [
+        "b",
+        "IPv4 Configuration › IPv4 Interface"
+       ],
+       ", set a static address or reserve it on the DHCP server"
+      ]
+     ],
+     [
+      [
+       "SSH accepts the connection, then asks for a login inside the session"
+      ],
+      [
+       "Works, but tools expect SSH itself to authenticate"
+      ],
+      [
+       [
+        "b",
+        "Security › SSH Server › SSH User Authentication"
+       ],
+       ", enable authentication by password"
+      ]
+     ],
+     [
+      [
+       "Anyone on the network can reach the login page"
+      ],
+      [
+       "Management should only answer to admin PCs"
+      ],
+      [
+       [
+        "b",
+        "Security › Mgmt Access Method"
+       ],
+       ", access profile and rules"
+      ]
+     ],
+     [
+      [
+       "Logs kept only on the switch"
+      ],
+      [
+       "They vanish on reboot and nobody reads them"
+      ],
+      [
+       [
+        "b",
+        "Administration › System Log › Remote Log Servers"
+       ]
+      ]
+     ],
+     [
+      [
+       "Clock is right (SNTP) but shows UTC"
+      ],
+      [
+       "Log timestamps need to match everything else"
+      ],
+      [
+       [
+        "b",
+        "Administration › Time Settings › System Time"
+       ]
+      ]
+     ],
+     [
+      [
+       "No login banner, default hostname"
+      ],
+      [
+       "Banners are a legal nicety. Hostnames tell you which switch you are on"
+      ],
+      [
+       [
+        "b",
+        "Administration › System Settings"
+       ]
+      ]
+     ],
+     [
+      [
+       "Unused ports live in VLAN 1"
+      ],
+      [
+       "Any free wall socket is on the network"
+      ],
+      [
+       "Disable unused ports under ",
+       [
+        "b",
+        "Port Management › Port Settings"
+       ]
+      ]
+     ]
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "Already fine out of the box: Telnet is off, SNMP is off, and the admin password is stored hashed."
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "CLI"
+   },
+   {
+    "t": "cli",
+    "text": "configure\nip ssh password-auth\nline ssh\nexec-timeout 10\nexit\nline console\nexec-timeout 10\nexit\npasswords aging 180\nclock timezone EST -5\nlogging host 192.0.2.20\nmanagement access-list LAB-MGMT\npermit ip-source 192.0.2.0 mask 255.255.255.0\ndeny\nexit\nend"
+   },
+   {
+    "t": "cli",
+    "text": "show management access-list\nshow ip ssh\nshow ip https\nshow clock"
+   },
+   {
+    "t": "warn",
+    "title": "Two commands that can lock you out",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       [
+        "tag",
+        "not run"
+       ],
+       " ",
+       [
+        "code",
+        "management access-class LAB-MGMT"
+       ],
+       " switches the access list on. If your PC is not inside the permitted range you lose the web interface and SSH at once, and only the console cable gets you back in."
+      ]
+     },
+     {
+      "t": "p",
+      "x": [
+       [
+        "tag",
+        "not run"
+       ],
+       " ",
+       [
+        "code",
+        "no ip http server"
+       ],
+       " turns HTTP off. Confirm HTTPS works first."
+      ]
+     },
+     {
+      "t": "p",
+      "x": [
+       [
+        "tag",
+        "not run"
+       ],
+       " On an unused port, ",
+       [
+        "code",
+        "shutdown"
+       ],
+       " disables it and ",
+       [
+        "code",
+        "no shutdown"
+       ],
+       " brings it back."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "SNMP, if monitoring needs it"
+   },
+   {
+    "t": "p",
+    "x": [
+     "SNMP is off, which is the safe default. If a monitoring system needs it, use version 3 with authentication and encryption. Versions 1 and 2c send their password, the community string, in clear text."
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "SNMP",
+     "Groups",
+     "Users"
+    ]
+   },
+   {
+    "t": "cli",
+    "text": "configure\nsnmp-server group LabRO v3 priv read Default\nend"
+   },
+   {
+    "t": "h4",
+    "text": "PoE budget"
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Port Management",
+     "PoE",
+     "Settings"
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "This switch can supply 120 W in total. A basic desk phone draws 3 to 7 W, a video phone or access point 15 to 25 W. Set important devices to a higher priority so they keep power if the budget runs out."
+    ]
+   },
+   {
+    "t": "cli",
+    "text": "show power inline"
+   },
+   {
+    "t": "h4",
+    "text": "Undo"
+   },
+   {
+    "t": "cli",
+    "text": "configure\nno management access-list LAB-MGMT\nno logging host 192.0.2.20\nno clock timezone\nno passwords aging\nline console\nno exec-timeout\nexit\nline ssh\nno exec-timeout\nexit\nno ip ssh password-auth\nend"
+   }
+  ]
+ },
+ {
+  "id": "lab-acl",
+  "title": "Access control lists",
+  "lab": "N11",
+  "blocks": [
+   {
+    "t": "p",
+    "x": [
+     "VLANs separate devices at layer 2. The moment lab 3 gave the switch an address in each VLAN, it started routing between them, and by default a router forwards everything. An access control list, or ACL, is the rule set that says what may cross. Without one, a guest VLAN that can route to the staff VLAN is only cosmetically separate."
+    ]
+   },
+   {
+    "t": "ul",
+    "items": [
+     {
+      "x": [
+       "An ACL is an ordered list of entries. Each entry permits or denies traffic matching a protocol, source and destination. "
+      ]
+     },
+     {
+      "x": [
+       "The switch checks entries in priority order and stops at the first match. "
+      ]
+     },
+     {
+      "x": [
+       "Anything that matches nothing is denied. That invisible last line catches everyone at least once. "
+      ]
+     },
+     {
+      "x": [
+       "Addresses use a ",
+       [
+        "b",
+        "wildcard mask"
+       ],
+       ", the inverse of a subnet mask. ",
+       [
+        "code",
+        "10.10.30.0 0.0.0.255"
+       ],
+       " means every address from 10.10.30.0 to 10.10.30.255. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "The goal: guests in VLAN 30 can reach the internet and nothing internal."
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Click path"
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Access Control",
+     "IPv4-Based ACL"
+    ]
+   },
+   {
+    "t": "ol",
+    "items": [
+     {
+      "x": [
+       "Add. ACL Name ",
+       [
+        "b",
+        "GUEST-IN"
+       ],
+       ". Apply. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Access Control",
+     "IPv4-Based ACE"
+    ]
+   },
+   {
+    "t": "ol",
+    "start": 2,
+    "items": [
+     {
+      "x": [
+       "Choose GUEST-IN at the top, then Add for each rule in this table. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "table",
+    "heads": [
+     "Priority",
+     "Action",
+     "Protocol",
+     "Source",
+     "Destination",
+     "Purpose"
+    ],
+    "rows": [
+     [
+      [
+       "20"
+      ],
+      [
+       "Permit"
+      ],
+      [
+       "UDP, destination port 67"
+      ],
+      [
+       "Any"
+      ],
+      [
+       "Any"
+      ],
+      [
+       "Let guests ask for an address"
+      ]
+     ],
+     [
+      [
+       "40"
+      ],
+      [
+       "Deny"
+      ],
+      [
+       "Any (IP)"
+      ],
+      [
+       "10.10.30.0 / 0.0.0.255"
+      ],
+      [
+       "10.10.10.0 / 0.0.0.255"
+      ],
+      [
+       "No access to staff PCs"
+      ]
+     ],
+     [
+      [
+       "60"
+      ],
+      [
+       "Deny"
+      ],
+      [
+       "Any (IP)"
+      ],
+      [
+       "10.10.30.0 / 0.0.0.255"
+      ],
+      [
+       "192.0.2.0 / 0.0.0.255"
+      ],
+      [
+       "No access to the main network or the switch's management address"
+      ]
+     ],
+     [
+      [
+       "80"
+      ],
+      [
+       "Permit"
+      ],
+      [
+       "Any (IP)"
+      ],
+      [
+       "Any"
+      ],
+      [
+       "Any"
+      ],
+      [
+       "Everything else, meaning the internet"
+      ]
+     ]
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Access Control",
+     "ACL Binding (VLAN)"
+    ]
+   },
+   {
+    "t": "ol",
+    "start": 3,
+    "items": [
+     {
+      "x": [
+       "Add. VLAN ",
+       [
+        "b",
+        "30"
+       ],
+       ", tick IPv4-Based ACL and choose ",
+       [
+        "b",
+        "GUEST-IN"
+       ],
+       ". Apply. An ACL does nothing until it is bound to a VLAN or a port. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "CLI"
+   },
+   {
+    "t": "cli",
+    "text": "configure\ninterface vlan 30\nip address 10.10.30.1 255.255.255.0\nexit\nip access-list extended GUEST-IN\npermit udp any any any 67\ndeny ip 10.10.30.0 0.0.0.255 10.10.10.0 0.0.0.255\ndeny ip 10.10.30.0 0.0.0.255 192.0.2.0 0.0.0.255\npermit ip any any\nexit\ninterface vlan 30\nservice-acl input GUEST-IN\nend"
+   },
+   {
+    "t": "h4",
+    "text": "Check"
+   },
+   {
+    "t": "cli",
+    "text": "show access-lists\nshow interfaces access-lists"
+   },
+   {
+    "t": "out",
+    "text": "Extended IP access list GUEST-IN\n    permit  udp any any any bootps ace-priority 20\n    deny    ip 10.10.30.0 0.0.0.255 10.10.10.0 0.0.0.255 ace-priority 40\n    deny    ip 10.10.30.0 0.0.0.255 192.0.2.0 0.0.0.255 ace-priority 60\n    permit  ip any any ace-priority 80\n\nInterface                  ACLs\nvlan 30            Ingress: GUEST-IN"
+   },
+   {
+    "t": "p",
+    "x": [
+     "The switch numbers entries 20, 40, 60, 80 by itself, leaving gaps so a rule can be slotted in between later. With a laptop on a VLAN 30 port at 10.10.30.50: a ping to 10.10.30.1 answers, a ping to 10.10.10.1 or 192.0.2.67 does not."
+    ]
+   },
+   {
+    "t": "qa",
+    "q": "what happens if you delete the last line, permit ip any any?",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "Guests can ask for an address and nothing else. Everything not explicitly permitted hits the invisible deny at the end. Forgetting the final permit is the most common ACL mistake, and it looks like \"the network is down\"."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "qa",
+    "q": "\"input\" on VLAN 30. Input from whose point of view?",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "The switch's. Input means traffic arriving at the switch from devices in VLAN 30. So the rules are written with VLAN 30 addresses as the source."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Undo"
+   },
+   {
+    "t": "p",
+    "x": [
+     "Unbind the ACL from the VLAN first, then delete it."
+    ]
+   },
+   {
+    "t": "cli",
+    "text": "configure\ninterface vlan 30\nno service-acl input\nno ip address\nexit\nno ip access-list extended GUEST-IN\nend"
+   }
+  ]
+ },
+ {
+  "id": "lab-dhcp",
+  "title": "The switch as DHCP server",
+  "lab": "N12",
+  "blocks": [
+   {
+    "t": "p",
+    "x": [
+     "Devices in the lab VLANs have had to be given addresses by hand, because nothing in those VLANs hands them out. The switch has a DHCP server built in. Turning it on for VLANs 10 and 30 makes the earlier labs behave like a real network: plug in, get an address, go."
+    ]
+   },
+   {
+    "t": "warn",
+    "title": "This lab changes the management address setting",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "The switch refuses to run a DHCP server while it gets its own address from DHCP. The message is \"To enable the DHCP server, remove DHCP clients on all interfaces\". So step 1 pins the switch to the address it already has. This is the one place in the guide where VLAN 1 is touched. Type the address exactly. If the connection drops and does not come back, power-cycle the switch and it returns as it was."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "warn",
+    "title": "Never create a pool for 192.0.2.0",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "That network already has a DHCP server, the home router. A second one answering there hands out conflicting addresses to everything in the house. Pools for 10.10.x.x only."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Click path"
+   },
+   {
+    "t": "path",
+    "steps": [
+     "IPv4 Configuration",
+     "IPv4 Interface"
+    ]
+   },
+   {
+    "t": "ol",
+    "items": [
+     {
+      "x": [
+       "Select the VLAN 1 row, Edit. IP Address Type ",
+       [
+        "b",
+        "Static"
+       ],
+       ", address ",
+       [
+        "b",
+        "192.0.2.67"
+       ],
+       ", mask ",
+       [
+        "b",
+        "255.255.255.0"
+       ],
+       ". Apply. Log in again if asked. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "IPv4 Configuration",
+     "IPv4 Static Routes"
+    ]
+   },
+   {
+    "t": "ol",
+    "start": 2,
+    "items": [
+     {
+      "x": [
+       "Add. Destination ",
+       [
+        "b",
+        "0.0.0.0"
+       ],
+       ", prefix length ",
+       [
+        "b",
+        "0"
+       ],
+       ", next hop ",
+       [
+        "b",
+        "192.0.2.254"
+       ],
+       ". Apply. This replaces the default gateway that DHCP used to supply. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "IPv4 Configuration",
+     "DHCP Server",
+     "Properties"
+    ]
+   },
+   {
+    "t": "ol",
+    "start": 3,
+    "items": [
+     {
+      "x": [
+       "Tick DHCP Server Status ",
+       [
+        "b",
+        "Enable"
+       ],
+       ". Apply. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "IPv4 Configuration",
+     "DHCP Server",
+     "Network Pools"
+    ]
+   },
+   {
+    "t": "ol",
+    "start": 4,
+    "items": [
+     {
+      "x": [
+       "Add. Pool Name ",
+       [
+        "b",
+        "LAB-DATA"
+       ],
+       ", mask ",
+       [
+        "b",
+        "255.255.255.0"
+       ],
+       ", address pool start ",
+       [
+        "b",
+        "10.10.10.100"
+       ],
+       ", end ",
+       [
+        "b",
+        "10.10.10.200"
+       ],
+       ", lease 8 hours, default router ",
+       [
+        "b",
+        "10.10.10.1"
+       ],
+       ", DNS server ",
+       [
+        "b",
+        "192.0.2.254"
+       ],
+       ". Apply. "
+      ]
+     },
+     {
+      "x": [
+       "Repeat as ",
+       [
+        "b",
+        "LAB-GUEST"
+       ],
+       " with 10.10.30.100 to 10.10.30.200 and router 10.10.30.1. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "The switch needs an address of its own in each VLAN it serves (10.10.10.1 from lab 3, 10.10.30.1 from lab 11). That is how it knows which pool belongs to which VLAN."
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "CLI"
+   },
+   {
+    "t": "cli",
+    "text": "configure\ninterface vlan 1\nip address 192.0.2.67 255.255.255.0\nexit\nip route 0.0.0.0 /0 192.0.2.254\nip dhcp server\nip dhcp pool network LAB-DATA\naddress low 10.10.10.100 high 10.10.10.200 255.255.255.0\ndefault-router 10.10.10.1\ndns-server 192.0.2.254\nlease 0 8\nexit\nip dhcp pool network LAB-GUEST\naddress low 10.10.30.100 high 10.10.30.200 255.255.255.0\ndefault-router 10.10.30.1\ndns-server 192.0.2.254\nexit\nip dhcp excluded-address 10.10.10.1 10.10.10.99\nend"
+   },
+   {
+    "t": "h4",
+    "text": "Check"
+   },
+   {
+    "t": "cli",
+    "text": "show ip dhcp\nshow ip dhcp pool network LAB-DATA\nshow ip dhcp binding"
+   },
+   {
+    "t": "out",
+    "text": "DHCP server is enabled.\n\n       Name                Address range            Mask         Lease\n     LAB-DATA        10.10.10.100-10.10.10.200  255.255.255.0  0d:8h:0m\nStatistics:\n All-range   Available   Free   Pre-allocated   Allocated\n    101         101      101          0             0\nDefault router: 10.10.10.1\nDNS server: 192.0.2.254"
+   },
+   {
+    "t": "p",
+    "x": [
+     "Plug a laptop into gi5 with its network adapter back on automatic. It receives 10.10.10.100, and ",
+     [
+      "code",
+      "show ip dhcp binding"
+     ],
+     " lists it with its MAC address and lease expiry. Under ",
+     [
+      "b",
+      "DHCP Server › Address Binding"
+     ],
+     " in the web interface you see the same list. ",
+     [
+      "b",
+      "Static Hosts"
+     ],
+     " in that folder reserves a fixed address for a particular device, which is how printers and phones keep the same address."
+    ]
+   },
+   {
+    "t": "qa",
+    "q": "lab 8 turned on DHCP snooping for VLAN 10. Does the switch's own DHCP server need a trusted port?",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "No. Snooping filters DHCP server replies arriving on ports. Replies the switch generates itself do not arrive on a port. Trusted ports matter when the server is somewhere else."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Undo"
+   },
+   {
+    "t": "p",
+    "x": [
+     "The last command hands the management address back to DHCP. The connection drops for a few seconds while the switch asks the router for an address, and it normally gets the same one back."
+    ]
+   },
+   {
+    "t": "cli",
+    "text": "configure\nno ip dhcp excluded-address 10.10.10.1 10.10.10.99\nno ip dhcp server\nno ip dhcp pool network LAB-DATA\nno ip dhcp pool network LAB-GUEST\nno ip route 0.0.0.0 /0 192.0.2.254\ninterface vlan 1\nip address dhcp"
+   }
+  ]
+ },
+ {
+  "id": "lab-discovery",
+  "title": "Discovery: LLDP, CDP, Auto Voice VLAN and Smartport",
+  "lab": "N13",
+  "blocks": [
+   {
+    "t": "p",
+    "x": [
+     "Network devices announce themselves to their direct neighbours every 30 to 60 seconds: who they are, what they are, which port the cable is in. LLDP is the open standard for this and CDP is Cisco's older equivalent. This switch speaks both. It is how you find out what is on the other end of a cable without tracing it, and it is how a switch and a phone agree on a voice VLAN without anyone configuring the phone."
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "See the neighbours"
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Administration",
+     "Discovery - LLDP",
+     "LLDP Neighbor Information"
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Administration",
+     "Discovery - CDP",
+     "CDP Neighbor Information"
+    ]
+   },
+   {
+    "t": "cli",
+    "text": "show lldp neighbors\nshow cdp neighbors\nshow lldp local gi1"
+   },
+   {
+    "t": "out",
+    "text": "  Port        Device ID          Port ID         System Name    Capabilities  TTL\n--------- ----------------- ----------------- ----------------- ------------ -----\ngi1          (a PC's name)   (its MAC address)                       O       2712\n\nswitch#show lldp local gi1\nDevice ID: (the switch's MAC address)\nPort ID: gi1\nCapabilities: Bridge, Router\nSystem Name: (the switch's name)\nManagement address: 192.0.2.67\n802.1 PVID: 1"
+   },
+   {
+    "t": "p",
+    "x": [
+     "The first table is what the switch has heard. The second is what the switch itself announces out of gi1, which includes its name and management address. Capabilities are letter codes: B bridge (switch), R router, T telephone, W wireless access point."
+    ]
+   },
+   {
+    "t": "note",
+    "title": "The security angle",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "Discovery tells anyone who plugs in what the switch is and where to manage it. On ports facing guests or the public, switch LLDP and CDP off under ",
+       [
+        "b",
+        "Discovery - LLDP › Port Settings"
+       ],
+       " and ",
+       [
+        "b",
+        "Discovery - CDP › Interface Settings"
+       ],
+       ". Keep them on for uplinks and phone ports, where they earn their keep."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "Auto Voice VLAN"
+   },
+   {
+    "t": "p",
+    "x": [
+     "Lab 4 recognised phones by manufacturer. The better method: the switch tells each phone \"voice is VLAN 20, mark it CoS 5 and DSCP 46\" over LLDP-MED, and the phone tags and marks its own traffic. The phone needs no manual setup, and the QoS markings from lab 5 are handed to it automatically."
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "VLAN Management",
+     "Voice VLAN",
+     "Properties"
+    ]
+   },
+   {
+    "t": "ol",
+    "items": [
+     {
+      "x": [
+       "Voice VLAN ID ",
+       [
+        "b",
+        "20"
+       ],
+       ". Apply. "
+      ]
+     },
+     {
+      "x": [
+       "Dynamic Voice VLAN ",
+       [
+        "b",
+        "Enable Auto Voice VLAN"
+       ],
+       ". Apply. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "cli",
+    "text": "configure\nvoice vlan id 20\ny\nvoice vlan state auto-enabled\nend\nshow voice vlan\nshow lldp med configuration"
+   },
+   {
+    "t": "out",
+    "text": "Administrate Voice VLAN state is auto-enabled\nOperational Voice VLAN state is auto-enabled\nBest Local Voice VLAN-ID is 20\nBest Local VPT is 5 (default)\nBest Local DSCP is 46 (default)\n\nLLDP MED network-policy voice: auto"
+   },
+   {
+    "t": "p",
+    "x": [
+     "\"Network-policy voice: auto\" is the switch saying it will advertise those three values to any phone that asks. Use this or Telephony OUI from lab 4, not both."
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "Smartport: a whole port role in one click"
+   },
+   {
+    "t": "p",
+    "x": [
+     "Labs 2, 6 and 8 configured a port piece by piece. Smartport applies a ready-made bundle for a type of device. Assigning the role \"IP phone + desktop\" to a port does all of this at once:"
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Smartport",
+     "Interface Settings"
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "GE6, Edit, Smartport Application ",
+     [
+      "b",
+      "IP Phone + Desktop"
+     ],
+     ". Apply."
+    ]
+   },
+   {
+    "t": "cli",
+    "text": "configure\ninterface gi6\nmacro auto smartport type ip_phone_desktop\nend\nshow running-config interface gi6"
+   },
+   {
+    "t": "out",
+    "text": "interface GigabitEthernet6\n storm-control broadcast level 10\n storm-control multicast level 10\n port security max 10\n port security mode max-addresses\n port security discard trap 60\n spanning-tree portfast\n spanning-tree bpduguard enable\n switchport mode trunk\n switchport trunk allowed vlan 1,20\n macro description ip_phone_desktop\n macro auto smartport type ip_phone_desktop"
+   },
+   {
+    "t": "p",
+    "x": [
+     "One command produced a trunk carrying the data VLAN untagged and the voice VLAN tagged, a 10-address port security limit, storm control and BPDU guard. ",
+     [
+      "b",
+      "Smartport › Smartport Type Settings"
+     ],
+     " lists the other roles: printer, desktop, guest, server, switch, router, access point and more. ",
+     [
+      "code",
+      "show parser macro name ip_phone_desktop"
+     ],
+     " shows exactly which commands a role runs."
+    ]
+   },
+   {
+    "t": "warn",
+    "title": "Auto Smartport can reconfigure ports by itself",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "Smartport has an automatic mode that reads LLDP and CDP and applies a role to a port as soon as it recognises the neighbour. On this switch it is off globally, which is why assigning a role by hand, as above, is safe. If it is ever enabled under ",
+       [
+        "b",
+        "Smartport › Properties"
+       ],
+       ", exclude the uplinks first so the switch cannot rewrite the ports you manage it through:"
+      ]
+     },
+     {
+      "t": "cli",
+      "text": "configure\ninterface gi1\nno macro auto smartport\nexit\ninterface gi10\nno macro auto smartport\nend\nshow macro auto ports"
+     }
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Undo"
+   },
+   {
+    "t": "cli",
+    "text": "configure\ninterface gi6\nno macro auto smartport type\nexit\nno voice vlan state\nno voice vlan id\ninterface gi1\nmacro auto smartport\nexit\ninterface gi10\nmacro auto smartport\nend"
+   },
+   {
+    "t": "p",
+    "x": [
+     "Removing the Smartport role takes all of its settings off the port with it."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lab-igmp",
+  "title": "IGMP snooping",
+  "lab": "N14",
+  "blocks": [
+   {
+    "t": "p",
+    "x": [
+     "Multicast is one sender, many listeners: overhead paging through desk phones, music on hold, video streams, some phone provisioning. A switch that knows nothing about multicast treats it like broadcast and sends it out of every port in the VLAN, wanted or not. IGMP snooping has the switch listen to devices saying \"I want this stream\" and deliver it only to those ports."
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "Snooping depends on something regularly asking \"who still wants what\". That is the ",
+     [
+      "b",
+      "querier"
+     ],
+     ". A multicast router normally does it. Where there is none, which is most small networks, one switch must be told to act as querier or the feature quietly stops working after a few minutes."
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Click path"
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Multicast",
+     "Properties"
+    ]
+   },
+   {
+    "t": "ol",
+    "items": [
+     {
+      "x": [
+       "Tick Bridge Multicast Filtering Status ",
+       [
+        "b",
+        "Enable"
+       ],
+       ". Apply. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Multicast",
+     "IPv4 Multicast Configuration",
+     "IGMP Snooping"
+    ]
+   },
+   {
+    "t": "ol",
+    "start": 2,
+    "items": [
+     {
+      "x": [
+       "Tick IGMP Snooping Status ",
+       [
+        "b",
+        "Enable"
+       ],
+       " and IGMP Querier Status ",
+       [
+        "b",
+        "Enable"
+       ],
+       ". Apply. "
+      ]
+     },
+     {
+      "x": [
+       "In the table below, select VLAN ",
+       [
+        "b",
+        "10"
+       ],
+       ", Edit. Tick IGMP Snooping Status and IGMP Querier Status. Apply. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "CLI"
+   },
+   {
+    "t": "cli",
+    "text": "configure\nbridge multicast filtering\nip igmp snooping\nip igmp snooping vlan 10\nip igmp snooping vlan 10 querier\nend"
+   },
+   {
+    "t": "h4",
+    "text": "Check"
+   },
+   {
+    "t": "cli",
+    "text": "show ip igmp snooping interface 10\nshow ip igmp snooping groups"
+   },
+   {
+    "t": "out",
+    "text": "IGMP Snooping is globally enabled\nIGMP Snooping Querier is globally enabled\nVLAN 10\n  IGMP Snooping is enabled\n  Automatic learning of Multicast router ports is enabled\n  IGMP Snooping Querier is enabled\n  IGMP Snooping Querier operation state: is not running\n  IGMP Snooping Querier version: 2"
+   },
+   {
+    "t": "p",
+    "x": [
+     "The querier reads \"not running\" while VLAN 10 has no live ports. Plug a device into gi5 and it starts. The groups table fills in when a device joins a stream. Playing a network stream in VLC on a laptop in VLAN 10 is an easy way to generate one."
+    ]
+   },
+   {
+    "t": "qa",
+    "q": "paging through the phones worked for three minutes after someone enabled IGMP snooping, then stopped. Why?",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "No querier. The phones joined the paging group once, nothing asked them to confirm, the switch timed the memberships out and stopped delivering the stream. Enable the querier on one switch in that VLAN."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Undo"
+   },
+   {
+    "t": "cli",
+    "text": "configure\nno ip igmp snooping vlan 10 querier\nno ip igmp snooping vlan 10\nno ip igmp snooping\nno bridge multicast filtering\nend"
+   }
+  ]
+ },
+ {
+  "id": "lab-firmware",
+  "title": "Upgrade the firmware",
+  "lab": "N15",
+  "blocks": [
+   {
+    "t": "p",
+    "x": [
+     [
+      "tag",
+      "not run"
+     ],
+     " This whole lab is a walkthrough. The upgrade was not performed while writing this guide, so the steps follow the standard procedure for this switch family and were not tested on it. It is also the only lab where clicking Save is part of the job."
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "Firmware updates fix security holes and bugs. This switch runs 3.2.1.1 from February 2023. The switch keeps two firmware images, active and inactive. An upgrade writes the new image to the inactive slot, then swaps which one boots. The old image stays put, which gives a way back."
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Before"
+   },
+   {
+    "t": "ol",
+    "items": [
+     {
+      "x": [
+       "Read where you are: ",
+       [
+        "b",
+        "Status and Statistics › System Summary"
+       ],
+       ", or: "
+      ],
+      "more": [
+       {
+        "t": "cli",
+        "text": "show version\nshow bootvar"
+       },
+       {
+        "t": "out",
+        "text": "Active-image: flash://system/images/image1.bin\n  Version: 3.2.1.1\n  Date: 13-Feb-2023\nInactive-image: flash://system/images/_image1.bin\n  Version: 3.2.1.1"
+       }
+      ]
+     },
+     {
+      "x": [
+       "Download the firmware for the ",
+       [
+        "b",
+        "CBS350"
+       ],
+       " series from Cisco's software download site. It is a single ",
+       [
+        "code",
+        ".bin"
+       ],
+       " file. Read the release notes for that version: they say whether an older version must go to an intermediate release first, and what changed. "
+      ]
+     },
+     {
+      "x": [
+       "Download a configuration backup, as in ",
+       [
+        "a",
+        "Start here",
+        "#start"
+       ],
+       ". "
+      ]
+     },
+     {
+      "x": [
+       "Pick a time. The switch is down for about five minutes during the reboot, and every phone it powers reboots with it. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Click path"
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Administration",
+     "File Management",
+     "Firmware Operations"
+    ]
+   },
+   {
+    "t": "ol",
+    "items": [
+     {
+      "x": [
+       "Operation Type ",
+       [
+        "b",
+        "Update Firmware"
+       ],
+       ", Copy Method ",
+       [
+        "b",
+        "HTTP/HTTPS"
+       ],
+       ", choose the ",
+       [
+        "code",
+        ".bin"
+       ],
+       " file, Apply. The upload and write take several minutes. Do not close the page or unplug anything. "
+      ]
+     },
+     {
+      "x": [
+       "When it finishes, the page shows the new version as the image that will be active after reboot. If it does not, choose Operation Type ",
+       [
+        "b",
+        "Swap Image"
+       ],
+       " and Apply. "
+      ]
+     },
+     {
+      "x": [
+       "Click ",
+       [
+        "b",
+        "Save"
+       ],
+       " so the current configuration is in the startup configuration. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Administration",
+     "Reboot"
+    ]
+   },
+   {
+    "t": "ol",
+    "start": 4,
+    "items": [
+     {
+      "x": [
+       "Reboot, Immediate. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "After"
+   },
+   {
+    "t": "ul",
+    "items": [
+     {
+      "x": [
+       [
+        "code",
+        "show version"
+       ],
+       " reports the new version as active and the old one as inactive. "
+      ]
+     },
+     {
+      "x": [
+       "Walk the checks from the labs you rely on: ",
+       [
+        "code",
+        "show vlan"
+       ],
+       ", ",
+       [
+        "code",
+        "show interfaces status"
+       ],
+       ", ",
+       [
+        "code",
+        "show power inline"
+       ],
+       ", and place a test call. "
+      ]
+     },
+     {
+      "x": [
+       "If something is badly wrong, ",
+       [
+        "b",
+        "Firmware Operations › Swap Image"
+       ],
+       " and a reboot returns to the previous version. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "qa",
+    "q": "why back up the configuration when the upgrade keeps it?",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "Because the one time it does not is the time you need it. A newer firmware can also convert the configuration to a format the older firmware cannot read, so rolling back the firmware without a matching backup can leave you with neither."
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lab-tools",
+  "title": "Small tools that earn their keep",
+  "lab": "N16",
+  "blocks": [
+   {
+    "t": "h3",
+    "text": "Protected ports: neighbours who cannot see each other"
+   },
+   {
+    "t": "p",
+    "x": [
+     "Two protected ports in the same VLAN cannot talk to each other, only to unprotected ports such as the uplink. It is the quick way to stop guest devices, or hotel-room-style ports, from reaching one another without building a VLAN for each."
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Port Management",
+     "Port Settings"
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "GE7, Edit, tick ",
+     [
+      "b",
+      "Protected Port"
+     ],
+     ". Apply."
+    ]
+   },
+   {
+    "t": "cli",
+    "text": "configure\ninterface gi7\nswitchport protected-port\nend"
+   },
+   {
+    "t": "h3",
+    "text": "PoE priority and schedules"
+   },
+   {
+    "t": "p",
+    "x": [
+     "Priority decides who keeps power if the 120 W budget runs out. A time range switches power off outside set hours, which saves energy and also switches off Wi-Fi access points or door hardware overnight if that is wanted."
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Administration",
+     "Time Settings",
+     "Time Range",
+     "Recurring Range"
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Port Management",
+     "PoE",
+     "Settings"
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "Create a range WORK-HOURS, add a recurring entry for weekdays 07:00 to 19:00, then on GE7 set Power Priority Level ",
+     [
+      "b",
+      "Critical"
+     ],
+     " and Time Range ",
+     [
+      "b",
+      "WORK-HOURS"
+     ],
+     "."
+    ]
+   },
+   {
+    "t": "cli",
+    "text": "configure\ntime-range WORK-HOURS\nperiodic list 07:00 to 19:00 mon tue wed thu fri\nexit\ninterface gi7\npower inline priority critical\npower inline auto time-range WORK-HOURS\nend\nshow time-range\nshow power inline gi7"
+   },
+   {
+    "t": "out",
+    "text": "time-range WORK-HOURS\nperiodic list 07:00 to 19:00 mon tue wed thu fri\n\nPort standard:             802.3AT\nAdmin power limit (for port power-limit mode): 30.0 watts\nTime range:                WORK-HOURS"
+   },
+   {
+    "t": "p",
+    "x": [
+     "Schedules follow the switch's clock, so set the time zone first (lab 10). This switch is on UTC until then."
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "Cable test"
+   },
+   {
+    "t": "p",
+    "x": [
+     "The switch can measure a copper cable from its own end: whether it is connected, roughly how long it is, and whether a pair is broken or shorted and how far along. It briefly takes the port down, so not on a port in use."
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Status and Statistics",
+     "Diagnostics",
+     "Copper Test"
+    ]
+   },
+   {
+    "t": "cli",
+    "text": "test cable-diagnostics tdr interface gi5\nshow cable-diagnostics tdr interface gi5"
+   },
+   {
+    "t": "out",
+    "text": "Cable on port gi5 is not connected"
+   },
+   {
+    "t": "p",
+    "x": [
+     "That is the result with nothing plugged in. With a cable attached it reports OK and a length, or the fault and its distance."
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "Find the switch in a rack, and test from it"
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Administration",
+     "Locate Device"
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "Flashes all the port lights for a set time so someone standing at the rack can tell which box it is."
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Administration",
+     "Ping",
+     "Traceroute"
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "Run a ping from the switch itself. When a user cannot reach something, a ping from the switch tells you whether the problem is between the switch and the target or between the user and the switch."
+    ]
+   },
+   {
+    "t": "h4",
+    "text": "Undo"
+   },
+   {
+    "t": "cli",
+    "text": "configure\ninterface gi7\npower inline auto\nno power inline priority\nno switchport protected-port\nexit\nno time-range WORK-HOURS\nend"
+   }
+  ]
+ },
+ {
+  "id": "cli",
+  "title": "CLI crash course",
+  "blocks": [
+   {
+    "t": "p",
+    "x": [
+     "The web interface and the CLI change the same configuration. The CLI is faster once you know it, works when the web interface does not, and is what most documentation and colleagues will quote at you."
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "Connecting"
+   },
+   {
+    "t": "p",
+    "x": [
+     "From Windows Terminal or PowerShell:"
+    ]
+   },
+   {
+    "t": "text",
+    "text": "ssh -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa admin-name@192.0.2.67"
+   },
+   {
+    "t": "p",
+    "x": [
+     "The two options are needed because this firmware only offers an older RSA host key, which current SSH clients refuse by default. Press Enter if the screen stays blank, then give the username and password at the switch's own prompts. PuTTY works too and needs no options."
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "Modes"
+   },
+   {
+    "t": "table",
+    "heads": [
+     "Prompt",
+     "Mode",
+     "Get there with"
+    ],
+    "rows": [
+     [
+      [
+       [
+        "code",
+        "switch#"
+       ]
+      ],
+      [
+       "Privileged: look at things, save, reboot"
+      ],
+      [
+       "logging in"
+      ]
+     ],
+     [
+      [
+       [
+        "code",
+        "switch(config)#"
+       ]
+      ],
+      [
+       "Global configuration"
+      ],
+      [
+       [
+        "code",
+        "configure"
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        "code",
+        "switch(config-if)#"
+       ]
+      ],
+      [
+       "One interface"
+      ],
+      [
+       [
+        "code",
+        "interface gi5"
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        "code",
+        "switch(config-if-range)#"
+       ]
+      ],
+      [
+       "Several interfaces"
+      ],
+      [
+       [
+        "code",
+        "interface range gi3-4"
+       ]
+      ]
+     ]
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     [
+      "code",
+      "exit"
+     ],
+     " goes up one level. ",
+     [
+      "code",
+      "end"
+     ],
+     " goes straight back to ",
+     [
+      "code",
+      "switch#"
+     ],
+     "."
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "Habits worth forming"
+   },
+   {
+    "t": "ul",
+    "items": [
+     {
+      "x": [
+       [
+        "code",
+        "?"
+       ],
+       " lists what can come next. ",
+       [
+        "code",
+        "show ?"
+       ],
+       " lists everything you can look at. Tab completes a word. "
+      ]
+     },
+     {
+      "x": [
+       [
+        "code",
+        "do"
+       ],
+       " runs a show command from inside configuration mode: ",
+       [
+        "code",
+        "do show vlan"
+       ],
+       ". "
+      ]
+     },
+     {
+      "x": [
+       [
+        "code",
+        "no"
+       ],
+       " in front of a command removes it. "
+      ]
+     },
+     {
+      "x": [
+       [
+        "code",
+        "terminal datadump"
+       ],
+       " stops the output pausing at every screenful. "
+      ]
+     },
+     {
+      "x": [
+       [
+        "code",
+        "show running-config interface gi5"
+       ],
+       " shows one port's configuration only. "
+      ]
+     },
+     {
+      "x": [
+       "Some commands ask ",
+       [
+        "code",
+        "(Y/N)"
+       ],
+       ". Type Y without pressing Enter. "
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "Saving"
+   },
+   {
+    "t": "cli",
+    "text": "copy running-config startup-config"
+   },
+   {
+    "t": "p",
+    "x": [
+     [
+      "tag",
+      "not run"
+     ],
+     " This is the CLI version of the Save icon. During the labs, don't."
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "If you know Cisco IOS already"
+   },
+   {
+    "t": "p",
+    "x": [
+     "This is a different operating system that looks similar. VLANs are created inside ",
+     [
+      "code",
+      "vlan database"
+     ],
+     ". Ports are ",
+     [
+      "code",
+      "gi1"
+     ],
+     ", not ",
+     [
+      "code",
+      "gi1/0/1"
+     ],
+     ". Port security and voice VLAN commands differ. Most show commands work as you would expect."
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "Everything the labs configure, as it appears in the running configuration"
+   },
+   {
+    "t": "text",
+    "text": "vlan database\nvlan 10,20,30,99\nexit\nvoice vlan id 20\nvoice vlan state oui-enabled\nvoice vlan oui-table add 805ec0 Yealink_phone\ndot1x system-auth-control\nerrdisable recovery cause port-security\nerrdisable recovery cause stp-bpdu-guard\nradius-server host 192.0.2.10 key LabRadiusKey123 priority 1 usage dot1.x\n!\ninterface vlan 10\n name Data\n ip address 10.10.10.1 255.255.255.0\n!\ninterface vlan 20\n name Voice\n!\ninterface vlan 30\n name Guest\n dot1x guest-vlan\n!\ninterface vlan 99\n name Mgmt\n!\ninterface GigabitEthernet3\n channel-group 1 mode auto\n!\ninterface GigabitEthernet4\n channel-group 1 mode auto\n!\ninterface GigabitEthernet5\n dot1x host-mode multi-sessions\n dot1x guest-vlan enable\n dot1x reauthentication\n dot1x authentication 802.1x mac\n dot1x port-control auto\n description LAB-Data-PC\n switchport access vlan 10\n!\ninterface GigabitEthernet6\n description LAB-Phone-plus-PC\n switchport mode trunk\n switchport trunk native vlan 10\n switchport trunk allowed vlan 10,20\n voice vlan enable\n!\ninterface GigabitEthernet7\n description LAB-Secured-Port\n ip source-guard\n storm-control broadcast level 10\n storm-control multicast level 10\n port security max 2\n port security mode max-addresses\n port security discard-shutdown trap 60\n spanning-tree portfast\n spanning-tree bpduguard enable\n switchport access vlan 10\n!\ninterface GigabitEthernet8\n description LAB-Trunk\n ip arp inspection trust\n ip dhcp snooping trust\n switchport mode trunk\n switchport trunk native vlan 99\n switchport trunk allowed vlan 10,20,30,99\n!\ninterface Port-Channel1\n description LAB-LAG\n switchport mode trunk\n!\nip dhcp snooping\nip dhcp snooping vlan 10\nip arp inspection\nip arp inspection vlan 10\nip source-guard\nmonitor session 1 destination interface GigabitEthernet2\nmonitor session 1 source interface GigabitEthernet5 both"
+   },
+   {
+    "t": "p",
+    "x": [
+     "Lines that match the factory defaults, such as ",
+     [
+      "code",
+      "qos basic"
+     ],
+     " and ",
+     [
+      "code",
+      "switchport mode access"
+     ],
+     ", do not appear. The running configuration only lists what differs from default."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "reset",
+  "title": "Reset the lab",
+  "blocks": [
+   {
+    "t": "h3",
+    "text": "The quick way"
+   },
+   {
+    "t": "p",
+    "x": [
+     "If you followed the advice in ",
+     [
+      "a",
+      "Start here",
+      "#start"
+     ],
+     ", saved once, and never saved again, a reboot throws away every lab change."
+    ]
+   },
+   {
+    "t": "path",
+    "steps": [
+     "Administration",
+     "Reboot"
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "Choose Immediate, leave the restore-to-factory-defaults box unticked, and click Reboot. The switch is back in about two minutes. Devices on gi1 and gi10 lose their connection while it restarts."
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "The careful way"
+   },
+   {
+    "t": "p",
+    "x": [
+     "Run the Undo block at the end of each lab in reverse order, 16 down to 2. Then compare:"
+    ]
+   },
+   {
+    "t": "cli",
+    "text": "show running-config\nshow vlan"
+   },
+   {
+    "t": "p",
+    "x": [
+     "A clean switch shows only the header, the preloaded phone manufacturer list, the hostname, the admin user and ",
+     [
+      "code",
+      "ip ssh server"
+     ],
+     ", with every port back in VLAN 1."
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "If you cannot reach the switch at all"
+   },
+   {
+    "t": "ol",
+    "items": [
+     {
+      "x": [
+       "Power-cycle it. Unsaved changes are gone and it comes back as last saved. "
+      ]
+     },
+     {
+      "x": [
+       "If a bad configuration was saved, restore the backup file: ",
+       [
+        "b",
+        "Administration › File Management › File Operations"
+       ],
+       ", Update File, destination Startup Configuration, then reboot. "
+      ]
+     },
+     {
+      "x": [
+       "Last resort: hold the reset button on the front for more than 10 seconds. That wipes everything, including the admin account, and returns the switch to factory settings. "
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "work",
+  "title": "Taking it to work",
+  "blocks": [
+   {
+    "t": "p",
+    "x": [
+     "The lab switch is yours to break. A work switch is not. Looking at configuration is normally fine if you have a login and it is part of your job. Changing it needs agreement from whoever owns the network, a time when a mistake will not hurt, and a backup taken first."
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "A read-only check for \"do we have QoS for voice\""
+   },
+   {
+    "t": "p",
+    "x": [
+     "Each of these is a page you read or a show command. None of them changes anything."
+    ]
+   },
+   {
+    "t": "table",
+    "heads": [
+     "Question",
+     "Where to look",
+     "Good answer"
+    ],
+    "rows": [
+     [
+      [
+       "Is QoS on?"
+      ],
+      [
+       "Quality of Service › General › QoS Properties, or ",
+       [
+        "code",
+        "show qos"
+       ]
+      ],
+      [
+       "Basic or Advanced, not Disable"
+      ]
+     ],
+     [
+      [
+       "What is trusted?"
+      ],
+      [
+       "QoS Basic Mode › Global Settings"
+      ],
+      [
+       "DSCP, or CoS/802.1p-DSCP"
+      ]
+     ],
+     [
+      [
+       "Do phone ports and uplinks trust?"
+      ],
+      [
+       "QoS Basic Mode › Interface Settings, or ",
+       [
+        "code",
+        "show qos interface"
+       ]
+      ],
+      [
+       "Enabled on those ports"
+      ]
+     ],
+     [
+      [
+       "Are phones in their own VLAN?"
+      ],
+      [
+       "VLAN Management › Voice VLAN › Properties, or ",
+       [
+        "code",
+        "show voice vlan"
+       ]
+      ],
+      [
+       "A voice VLAN ID that is not 1, and phones' MAC addresses appearing in it"
+      ]
+     ],
+     [
+      [
+       "Does voice get the top queue?"
+      ],
+      [
+       "General › DSCP to Queue, or ",
+       [
+        "code",
+        "show qos map dscp-queue"
+       ]
+      ],
+      [
+       "DSCP 46 in the highest queue"
+      ]
+     ],
+     [
+      [
+       "Do the phones mark?"
+      ],
+      [
+       "The phone's own network settings page, or a capture"
+      ],
+      [
+       "DSCP 46 for audio"
+      ]
+     ],
+     [
+      [
+       "Is anything actually dropping?"
+      ],
+      [
+       "Status and Statistics › Interface, error and discard counters on uplinks"
+      ],
+      [
+       "Counters not climbing"
+      ]
+     ],
+     [
+      [
+       "What does the internet router do?"
+      ],
+      [
+       "Its QoS or traffic shaping page"
+      ],
+      [
+       "Voice prioritised on the WAN link"
+      ]
+     ]
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "Framing it for a manager"
+   },
+   {
+    "t": "p",
+    "x": [
+     "\"We don't have QoS\" and \"it's just a toggle\" can both be partly right. On a switch like this one the toggle is already on. What is usually missing is the rest of the chain: phones in a voice VLAN, markings trusted at the right ports, and priority on the internet link, which is where calls actually compete for space. A one-page table like the one above, filled in for the real network, turns an argument into a list of specific gaps."
+    ]
+   }
+  ]
+ }
+]

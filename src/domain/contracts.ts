@@ -8,7 +8,7 @@ import { z } from "zod";
 // Zod otherwise probes for eval-based compilation, which the content security policy forbids.
 z.config({ jitless: true });
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 3;
 export const FIXTURE_VERSION = 1;
 
 const id = z.string().min(1).max(200);
@@ -62,6 +62,8 @@ export const zGroup = z.object({
   ownerAccountIds: z.array(id),
   roleAssignable: z.boolean(),
   dynamicFilter: zDynamicFilter.optional(),
+  /** Distribution lists only. */
+  email: text(200).optional(),
 });
 
 export const zOrgUnit = z.object({ id, name: z.string().min(1).max(80), parentId: id.optional() });
@@ -193,7 +195,7 @@ export const zAuditEvent = z.object({
   time: instant,
   /** Persona person id, or "system". */
   actorId: id,
-  provider: z.enum(["entra", "google", "lab"]),
+  provider: z.enum(["entra", "google", "exchange", "switch", "lab"]),
   commandId: id,
   action: text(80),
   targetIds: z.array(id),
@@ -279,6 +281,48 @@ export const zBatch = z.object({
   runs: z.number().int().min(0),
 });
 
+export const zMailbox = z.object({
+  id,
+  kind: z.enum(["user", "shared"]),
+  /** Entra account that owns a user mailbox. */
+  accountId: id.optional(),
+  displayName: z.string().min(1).max(120),
+  address: z.string().min(3).max(200),
+  aliases: z.array(text(200)),
+  hidden: z.boolean(),
+  /** Read and manage (Full Access). */
+  fullAccess: z.array(id),
+  sendAs: z.array(id),
+  sendOnBehalf: z.array(id),
+  forwarding: z.object({ to: text(200), keepCopy: z.boolean() }).optional(),
+  /** Empty when automatic replies are off. */
+  autoReply: text(1000),
+});
+
+export const zMailRule = z.object({
+  id,
+  name: z.string().trim().min(3).max(64),
+  enabled: z.boolean(),
+  mode: z.enum(["enforce", "testWithTips", "test"]),
+  conditions: z.array(z.object({ type: z.enum(["senderLocation", "recipientLocation", "subjectContains", "attachmentExtension"]), value: z.string().trim().min(1).max(300) })).min(1).max(4),
+  action: z.object({ type: z.enum(["prependSubject", "appendDisclaimer", "reject", "quarantine"]), value: text(500) }),
+  exceptSenders: z.array(text(200)).max(20),
+  createdBy: id,
+});
+
+export const zMessage = z.object({
+  id,
+  time: instant,
+  sender: text(200),
+  recipient: text(200),
+  subject: text(300),
+  attachment: text(120).optional(),
+  status: z.enum(["Delivered", "Failed", "Quarantined", "Pending", "Expanded", "FilteredAsSpam"]),
+  ip: text(60),
+  sizeKb: z.number().int().min(1),
+  steps: z.array(z.object({ time: instant, event: text(60), detail: text(500) })).max(12),
+});
+
 export const zQueryRun = z.object({ time: instant, actorId: id, text: text(16384) });
 
 export const zResidual = z.enum(["notAssessed", "none", "accessTokens", "appSessions"]);
@@ -295,6 +339,24 @@ export const zTicketState = z.object({
 });
 
 export const zMode = z.enum(["guided", "practice", "assessment"]);
+
+/** Section name to configuration lines. See src/domain/switch/model.ts for the section names. */
+export const zSwitchConfig = z.record(z.string().max(100), z.array(z.string().max(300)).max(400));
+export const zSwitch = z.object({
+  running: zSwitchConfig,
+  startup: zSwitchConfig,
+  /** CLI mode, and the command waiting for a Y/N answer. */
+  session: z.object({ mode: text(300), confirm: text(300).optional() }),
+  bench: z.array(z.object({ device: id, port: id, address: z.ipv4().optional() })).max(20),
+  /** Ports the switch suspended by itself. */
+  down: z.array(z.object({ port: id, cause: text(60), at: instant })).max(20),
+  log: z.array(z.object({ time: instant, level: text(20), text: text(300) })).max(250),
+  /** Things that happened and cannot be read back from the configuration. Used for grading. */
+  facts: z.array(text(200)).max(400),
+  firmware: z.object({ active: text(30), inactive: text(30), swapped: z.boolean() }),
+  bootedAt: instant,
+  locked: z.boolean(),
+});
 
 export const zState = z.object({
   meta: z.object({
@@ -330,6 +392,10 @@ export const zState = z.object({
   /** Order in which replayed events entered the rule engine. */
   ingestLog: z.array(id),
   queryRuns: z.array(zQueryRun),
+  mailboxes: z.array(zMailbox),
+  messages: z.array(zMessage),
+  mailRules: z.array(zMailRule),
+  switch: zSwitch,
   ticket: zTicketState,
   /** Google feature profile; false shows the feature as unavailable. */
   features: z.object({ investigationTool: z.boolean(), activityRules: z.boolean() }),
@@ -363,6 +429,11 @@ export type Alert = z.infer<typeof zAlert>;
 export type NamedLocation = z.infer<typeof zNamedLocation>;
 export type CaPolicy = z.infer<typeof zCaPolicy>;
 export type Batch = z.infer<typeof zBatch>;
+export type Mailbox = z.infer<typeof zMailbox>;
+export type MailRule = z.infer<typeof zMailRule>;
+export type MailMessage = z.infer<typeof zMessage>;
+export type SwitchConfig = z.infer<typeof zSwitchConfig>;
+export type SwitchState = z.infer<typeof zSwitch>;
 export type TicketState = z.infer<typeof zTicketState>;
 export type Mode = z.infer<typeof zMode>;
 export type LabState = z.infer<typeof zState>;

@@ -1,5 +1,6 @@
 /** Story events. Each overlay is a pure function that adds records for one exercise. */
 import type { EventRow, LabState, OAuthGrant } from "../../domain/contracts";
+import { badForwarding, missingMail } from "./exchange";
 import { addMinutes } from "../../domain/time";
 
 const ago = (s: LabState, minutes: number) => addMinutes(s.now, -minutes);
@@ -114,5 +115,7 @@ export const OVERLAYS = {
         ] },
     ],
   }),
+  missingMail,
+  badForwarding,
 } satisfies Record<string, (s: LabState) => LabState>;
 export type OverlayId = keyof typeof OVERLAYS;

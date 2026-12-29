@@ -13,8 +13,11 @@ export function usePassed(): Set<string> {
 const ORDER = MODULES.flatMap((m) => m.scenarioIds);
 
 const SPACES: { area: Area; title: string; body: string; links: [string, string][] }[] = [
-  { area: "entra", title: "Microsoft Entra", body: "Directory, privileged access, Conditional Access and sign-in evidence.", links: [["/entra/users", "Users"], ["/entra/pim", "Privileged access"], ["/entra/sign-ins", "Sign-in logs"]] },
-  { area: "google", title: "Google Workspace", body: "Directory, organizational units, app access, rules and alerts.", links: [["/google/users", "Users"], ["/google/security/rules", "Activity rules"], ["/google/investigate", "Investigation"]] },
+  { area: "entra", title: "Microsoft Entra admin center", body: "Users, groups, privileged access, Conditional Access and sign-in logs.", links: [["/entra", "Open the console"]] },
+  { area: "exchange", title: "Exchange admin center", body: "Mailboxes, delegation, forwarding, distribution lists, message trace and mail flow rules.", links: [["/exchange", "Open the console"]] },
+  { area: "google", title: "Google Admin console", body: "Users, organizational units, app access, rules and alerts.", links: [["/google", "Open the console"]] },
+  { area: "switch", title: "Cisco switch", body: "A CBS350 with its web interface, a working command line and a bench to plug devices into.", links: [["/switch", "Open the switch"], ["/handbook", "Read the handbook"]] },
+  { area: "lab", title: "Console guide", body: "Addresses, menu paths and clicks for everyday tasks, with a drill mode for interviews.", links: [["/guide", "Open the guide"]] },
   { area: "soc", title: "Security operations", body: "Run KQL against the same sign-ins and audit records you see in the portals.", links: [["/soc/query", "Open the query editor"]] },
 ];
 

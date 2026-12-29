@@ -1,8 +1,8 @@
 /** Official references. `checked` is when the page was last read against this lab. */
-export type Source = { id: string; title: string; url: string; provider: "Microsoft" | "Google"; checked: string };
+export type Source = { id: string; title: string; url: string; provider: "Microsoft" | "Google" | "Cisco"; checked: string };
 const D = "2026-12-28";
 const ms = (id: string, title: string, path: string): Source => ({ id, title, url: `https://learn.microsoft.com/en-us/${path}`, provider: "Microsoft", checked: D });
-const g = (id: string, title: string, path: string): Source => ({ id, title, url: `https://knowledge.workspace.google.com/admin/${path}`, provider: "Google", checked: D });
+const g = (id: string, title: string, path: string): Source => ({ id, title, url: `https://knowledge.workspace.google.com/admin/${path}?hl=en`, provider: "Google", checked: D });
 
 export const SOURCES: Source[] = [
   ms("MS-300", "SC-300 Identity and Access Administrator", "credentials/certifications/identity-and-access-administrator/"),
@@ -30,11 +30,28 @@ export const SOURCES: Source[] = [
   g("G-SUSPEND", "Suspend a user temporarily", "users/suspend-a-user-temporarily"),
   g("G-APPS", "Control which apps access Workspace data", "apps/control-which-third-party-and-internal-apps-access-google-workspace-data"),
   g("G-RULE", "Create and manage activity rules", "security/create-and-manage-activity-rules"),
+  ms("MS-ADMIN", "Microsoft Entra admin center", "entra/fundamentals/entra-admin-center"),
+  ms("MS-NEWUSER", "Create, invite and delete users", "entra/fundamentals/how-to-create-delete-users"),
+  ms("MS-USERS-RESET", "Reset a user's password in Microsoft Entra", "entra/fundamentals/users-reset-password-azure-portal"),
+  ms("MS-MANAGEGROUPS", "Manage Microsoft Entra groups", "entra/fundamentals/how-to-manage-groups"),
+  ms("MS-USERAUTH", "Manage user authentication methods", "entra/identity/authentication/howto-mfa-userdevicesettings"),
+  ms("MS-EAC", "Exchange admin center", "exchange/exchange-admin-center"),
+  ms("MS-EXO-SHARED", "Create shared mailboxes in the Exchange admin center", "exchange/collaboration-exo/shared-mailboxes"),
+  ms("MS-EXO-PERM", "Manage permissions for recipients", "exchange/recipients-in-exchange-online/manage-permissions-for-recipients"),
+  ms("MS-EXO-DL", "Create and manage distribution list groups", "exchange/recipients-in-exchange-online/manage-distribution-groups/manage-distribution-groups"),
+  ms("MS-EXO-FWD", "Configure email forwarding for a mailbox", "exchange/recipients-in-exchange-online/manage-user-mailboxes/configure-email-forwarding"),
+  ms("MS-EXO-TRACE", "Message trace in the modern Exchange admin center", "exchange/monitoring/trace-an-email-message/message-trace-modern-eac"),
+  ms("MS-EXO-RULES", "Manage mail flow rules", "exchange/security-and-compliance/mail-flow-rules/manage-mail-flow-rules"),
+  ms("MS-EXO-COMP", "Respond to a compromised email account", "defender-office-365/responding-to-a-compromised-email-account"),
+  { id: "G-USERPAGE", title: "Manage a user's security settings", url: "https://support.google.com/a/answer/2537800?hl=en", provider: "Google", checked: D },
+  g("G-MOVE", "Move users to an organizational unit", "users/advanced/move-users-to-an-organizational-unit"),
   g("G-INV", "About the security investigation tool", "security/about-the-security-investigation-tool"),
   g("G-ALERT", "Use the alert center", "security/use-the-alert-center"),
   g("G-PRIV", "Administrator privilege definitions", "users/administrator-privilege-definitions"),
   g("G-ROLES", "Prebuilt administrator roles", "users/prebuilt-administrator-roles"),
   g("G-OU", "How the organizational structure works", "users/advanced/how-the-organizational-structure-works"),
   { id: "G-EVENTS", title: "Drive audit event names", url: "https://developers.google.com/workspace/admin/reports/v1/appendix/activity/drive", provider: "Google", checked: D },
+  { id: "C-ADMIN", title: "Cisco Business 350 Series administration guide", url: "https://www.cisco.com/c/en/us/td/docs/switches/lan/csbms/CBS_250_350/Administration-Guide/cbs-350.html", provider: "Cisco", checked: D },
+  { id: "C-CLI", title: "Cisco Business 350 Series CLI guide", url: "https://www.cisco.com/c/en/us/td/docs/switches/lan/csbms/CBS_250_350/CLI/cbs-350-cli-.html", provider: "Cisco", checked: D },
 ];
 export const sourceById = (id: string): Source | undefined => SOURCES.find((s) => s.id === id);

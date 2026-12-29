@@ -196,3 +196,4 @@ pre { margin: 0; font-family: var(--mono); font-size: 0.9rem; white-space: pre-w
 @media (prefers-reduced-motion: no-preference) { .toast { animation: rise 0.18s ease-out; } @keyframes rise { from { opacity: 0; transform: translate(-50%, 8px); } } }
 @media print { .rail, .topbar, .ticket, .toast { display: none; } .shell { display: block; } }
 .contents { display: contents; }
+[data-area="switch"] { --accent: #0d5c91; --accent-soft: #e6f1f8; }

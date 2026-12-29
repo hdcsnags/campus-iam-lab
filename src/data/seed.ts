@@ -5,12 +5,14 @@ import {
 import { ROLES } from "../domain/permissions";
 import { addMinutes, byTimeThenId, iso, ms } from "../domain/time";
 import { CAST, loginFor, ORG_UNITS, SCHOOLS, type CastMember } from "./fixtures/cast";
+import { exchangeBase } from "./fixtures/exchange";
+import { buildSwitch, SWITCH_STARTS, type SwitchStart } from "./fixtures/switch";
 import { OVERLAYS, type OverlayId } from "./fixtures/overlays";
 
 export const ANCHOR = "2026-12-28T14:00:00.000Z";
 export const DEFAULT_SEED = 20261228;
 
-export type FixtureSpec = { students: number; staff: number; eventsPerDay: number; overlays: OverlayId[] };
+export type FixtureSpec = { students: number; staff: number; eventsPerDay: number; overlays: OverlayId[]; switch?: SwitchStart };
 const DISTRICT = { students: 493, staff: 35, eventsPerDay: 185 };
 const COMPACT = { students: 0, staff: 0, eventsPerDay: 0 };
 const allOverlays = Object.keys(OVERLAYS) as OverlayId[];
@@ -27,7 +29,10 @@ export const FIXTURES: Record<string, FixtureSpec> = {
   "district-consent": { ...DISTRICT, overlays: ["consent"] },
   "district-compromise": { ...DISTRICT, overlays: ["jordanCompromise", "rowanTravel"] },
   "district-spray": { ...DISTRICT, overlays: ["spray", "lockout"] },
+  "district-mail": { ...DISTRICT, overlays: ["missingMail"] },
+  "district-forwarding": { ...DISTRICT, overlays: ["badForwarding"] },
   "district-installer": { ...DISTRICT, overlays: ["installer"] },
+  ...Object.fromEntries((Object.keys(SWITCH_STARTS) as SwitchStart[]).map((k) => [`switch-${k}`, { ...COMPACT, overlays: [], switch: k }])),
 };
 
 const FIRST = "Amara Ben Chloe Dev Elena Felix Grace Hugo Isla Jamal Keira Liam Maya Nico Olive Pablo Quinn Rosa Samir Tessa Umar Vera Wes Xena Yusuf Zoe Anton Bea Cyrus Della".split(" ");
@@ -120,6 +125,7 @@ function build(fixtureId: string, seed: number, anchor: string): LabState {
     entraGroup("eg-emergency", "Emergency Access Accounts", "Break-glass accounts. Exclude this group from access policies.", { roleAssignable: true, ownerAccountIds: [], memberAccountIds: ["ea-emergency1", "ea-emergency2"] }),
     entraGroup("eg-role-groupops", "Role: Group Operators", "Active members hold Groups Administrator.", { roleAssignable: true, ownerAccountIds: ["ea-dana"] }),
     entraGroup("eg-role-readers", "Role: Security Readers", "Active members hold Security Reader.", { roleAssignable: true, ownerAccountIds: ["ea-dana"] }),
+    entraGroup("eg-dl-offices", "School Office Notices", "Announcements for every school office.", { kind: "distribution", email: "office.notices@staff.example.org", memberAccountIds: roster("entra", (p) => p.dept === "School Office"), ownerAccountIds: ["ea-morgan"] }),
     googleGroup("gg-lakeside-staff", "Lakeside Staff", "Announcements for Lakeside staff.", roster("google", (p) => p.kind === "staff" && p.school === "lakeside")),
     googleGroup("gg-science", "Science Teachers", "Shared drive and calendar for science teachers.", roster("google", (p) => p.kind === "staff" && p.dept === "Science")),
     googleGroup("gg-robotics", "Cedar Grove Robotics", "Robotics club at Cedar Grove.", ["ga-eli", ...roster("google", (p) => p.kind === "student" && p.school === "cedar").slice(1, 9)]),
@@ -138,7 +144,7 @@ function build(fixtureId: string, seed: number, anchor: string): LabState {
     assign("ea-riley", "r-security-reader"),
     assign("ea-riley", "r-helpdesk", { id: "el-riley-helpdesk", kind: "eligible", endsAt: until }),
     assign("ea-riley", "r-user-admin", { id: "el-riley-useradmin", kind: "eligible", endsAt: until }),
-    assign("ea-harper", "r-helpdesk"), assign("ea-morgan", "r-groups-admin"), assign("ea-alex", "r-user-admin"), assign("ea-noor", "r-ca-admin"),
+    assign("ea-harper", "r-helpdesk"), assign("ea-morgan", "r-groups-admin"), assign("ea-morgan", "r-exchange-admin", { id: "as-morgan-exchange" }), assign("ea-alex", "r-user-admin"), assign("ea-noor", "r-ca-admin"),
     assign("ea-dana", "r-pra"), assign("ea-dana", "r-global-admin", { kind: "eligible", endsAt: until }),
     assign("ea-instructor", "r-lab-instructor"), assign("ea-emergency1", "r-global-admin"), assign("ea-emergency2", "r-global-admin"),
     assign("eg-role-groupops", "r-groups-admin", { principalType: "group" }), assign("eg-role-readers", "r-security-reader", { principalType: "group" }),
@@ -183,7 +189,7 @@ function build(fixtureId: string, seed: number, anchor: string): LabState {
       { id: "loc-schools", name: "School networks", type: "cidr", values: ["192.0.2.0/24", "2001:db8:10::/48"] },
       { id: "loc-canada", name: "Canada", type: "country", values: ["CA"] },
     ],
-    caPolicies: [], rules: [], alerts: [], batches: [], ingestLog: [], queryRuns: [],
+    caPolicies: [], rules: [], alerts: [], batches: [], ingestLog: [], queryRuns: [], ...exchangeBase(accounts, anchor), switch: buildSwitch(spec.switch ?? "fresh", anchor),
     ticket: { status: "open", evidenceIds: [], notes: "", residual: "notAssessed", answers: {} },
     features: { investigationTool: true, activityRules: true }, commands: {}, events: [], audit: [],
   };

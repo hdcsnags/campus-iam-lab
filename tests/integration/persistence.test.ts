@@ -36,9 +36,29 @@ describe("T21 migration, import and isolation", () => {
   const s = buildFixture("compact");
   it("upgrades step by step and refuses unknown versions", () => {
     const old = { ...s, meta: { ...s.meta, schemaVersion: 0 }, features: undefined };
-    expect(loadState(old, { 0: (x) => ({ ...x, features: s.features }) })).toMatchObject({ ok: true });
+    expect(loadState(old, { 0: (x) => ({ ...x, features: s.features }), 1: (x) => x, 2: (x) => x })).toMatchObject({ ok: true });
     expect(loadState(old, {})).toMatchObject({ ok: false });
     expect(loadState({ ...s, meta: { ...s.meta, schemaVersion: 99 } })).toMatchObject({ ok: false });
+  });
+  it("upgrades a version 1 lab: Exchange is added and earlier work is kept", () => {
+    const { mailboxes: _m, messages: _g, mailRules: _r, ...v1 } = buildFixture("sandbox");
+    const worked = { ...v1, meta: { ...v1.meta, schemaVersion: 1 }, assignments: v1.assignments.filter((a) => a.id !== "as-morgan-exchange"), roles: v1.roles.filter((r) => r.id !== "r-exchange-admin"), accounts: v1.accounts.map((a) => (a.id === "ea-noah" ? { ...a, passwordVersion: 5 } : a)) };
+    const r = loadState(worked);
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.state.accounts.find((a) => a.id === "ea-noah")?.passwordVersion).toBe(5);
+    expect(r.state.mailboxes).toEqual(buildFixture("sandbox").mailboxes);
+    expect(r.state.messages.map((m) => m.id).sort()).toEqual(buildFixture("sandbox").messages.map((m) => m.id).sort());
+    const l = new Lab();
+    l.state = r.state;
+    l.ok("morgan", { type: "mailbox.setForwarding", mailboxId: "mb-fiona", forwarding: null });
+    expect(loadState({ meta: { schemaVersion: 1 } })).toMatchObject({ ok: false });
+  });
+  it("upgrades a version 2 lab: the switch is added and earlier work is kept", () => {
+    const { switch: _s, ...v2 } = buildFixture("sandbox");
+    const r = loadState({ ...v2, meta: { ...v2.meta, schemaVersion: 2 }, accounts: v2.accounts.map((a) => (a.id === "ea-noah" ? { ...a, passwordVersion: 7 } : a)) });
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.state.accounts.find((a) => a.id === "ea-noah")?.passwordVersion).toBe(7);
+    expect(r.state.switch).toEqual(buildFixture("sandbox").switch);
   });
   it("accepts its own export and rejects anything else", () => {
     expect(parseBundle(exportBundle([], s.now, s))).toMatchObject({ ok: true });

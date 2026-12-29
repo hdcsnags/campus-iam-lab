@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
+import type { ConsoleId } from "../curriculum/places";
 import { scenarioById } from "../curriculum/scenarios";
 import { effectiveRoles } from "../domain/permissions";
 import { PERSONAS, personaById } from "../domain/personas";
@@ -7,24 +8,38 @@ import { Dialog, formatTime, QuickButton, usePersona } from "../ui/kit";
 import { Home } from "../features/home";
 import { Learn } from "../features/learn";
 import { TicketDetail, Tickets, TicketPanel } from "../features/tickets";
-import { UserDetail, Users } from "../features/users";
-import { GroupDetail, Groups } from "../features/groups";
-import { Audit, Roles, SignIns } from "../features/entra";
-import { Pim } from "../features/pim";
-import { ConditionalAccess } from "../features/conditionalAccess";
-import { OrgUnits } from "../features/orgUnits";
-import { Rules } from "../features/rules";
-import { Alerts, Investigate } from "../features/googleSecurity";
+import { EntraUser, EntraUsers, NewUser } from "../features/entra/users";
+import { EntraGroup, EntraGroups, NewGroup } from "../features/entra/groups";
+import { Audit, EntraHome, Roles, SignIns } from "../features/entra/logs";
+import { Pim } from "../features/entra/pim";
+import { ConditionalAccess, PolicyPage } from "../features/entra/access";
+import { ExchangeGroups, ExchangeHome, Mailboxes, MailRules, MessageTrace } from "../features/exchange/exchange";
+import { GoogleHome, GoogleUser, GoogleUsers, NewGoogleUser } from "../features/google/users";
+import { GoogleGroup, GoogleGroups, OrgUnits } from "../features/google/directory";
+import { Rules } from "../features/google/rules";
+import { AlertPage, Alerts, Investigate } from "../features/google/security";
+import { Guide } from "../features/guide";
+import { Handbook } from "../features/handbook";
+import { SwitchPage } from "../features/switch/web";
+import { ConsoleFrame } from "../ui/console";
 import { Query } from "../features/query";
 import { Activity, NotFound, Settings } from "../features/settings";
 import { useLab } from "./store";
 
 const NAV: { title: string; dot: string; links: [string, string][] }[] = [
-  { title: "Training", dot: "#d6e0e6", links: [["/", "Home"], ["/learn", "Learn"], ["/tickets", "Tickets"]] },
-  { title: "Microsoft Entra", dot: "#5cc0b4", links: [["/entra/users", "Users"], ["/entra/groups", "Groups"], ["/entra/roles", "Roles"], ["/entra/pim", "Privileged access"], ["/entra/conditional-access", "Conditional Access"], ["/entra/sign-ins", "Sign-in logs"], ["/entra/audit", "Audit logs"]] },
-  { title: "Google Workspace", dot: "#f0b765", links: [["/google/users", "Users"], ["/google/groups", "Groups"], ["/google/organizational-units", "Organizational units"], ["/google/security/rules", "Activity rules"], ["/google/security/alerts", "Alert center"], ["/google/investigate", "Investigation"]] },
+  { title: "Training", dot: "#d6e0e6", links: [["/", "Home"], ["/learn", "Learn"], ["/guide", "Console guide"], ["/tickets", "Tickets"]] },
+  { title: "Admin centers", dot: "#5cc0b4", links: [["/entra", "Microsoft Entra"], ["/exchange", "Exchange"], ["/google", "Google Admin"]] },
+  { title: "Network", dot: "#7fb2e5", links: [["/switch", "Cisco switch"], ["/handbook", "Switch handbook"]] },
   { title: "Security operations", dot: "#cf9ad6", links: [["/soc/query", "KQL query"]] },
   { title: "Simulator", dot: "#8fa6b3", links: [["/activity", "All activity"], ["/settings", "Settings"]] },
+];
+const PAGES: [string, ReactElement][] = [
+  ["/entra", <EntraHome />], ["/entra/users", <EntraUsers />], ["/entra/users/new", <NewUser />], ["/entra/users/:id", <EntraUser />], ["/entra/groups", <EntraGroups />], ["/entra/groups/new", <NewGroup />], ["/entra/groups/:id", <EntraGroup />],
+  ["/entra/roles", <Roles />], ["/entra/pim", <Pim />], ["/entra/conditional-access", <ConditionalAccess />], ["/entra/conditional-access/new", <PolicyPage />], ["/entra/conditional-access/:id", <PolicyPage />], ["/entra/sign-ins", <SignIns />], ["/entra/audit", <Audit />],
+  ["/exchange", <ExchangeHome />], ["/exchange/mailboxes", <Mailboxes />], ["/exchange/groups", <ExchangeGroups />], ["/exchange/message-trace", <MessageTrace />], ["/exchange/rules", <MailRules />],
+  ["/google", <GoogleHome />], ["/google/users", <GoogleUsers />], ["/google/users/new", <NewGoogleUser />], ["/google/users/:id", <GoogleUser />], ["/google/groups", <GoogleGroups />], ["/google/groups/:id", <GoogleGroup />], ["/google/organizational-units", <OrgUnits />],
+  ["/google/security/rules", <Rules />], ["/google/security/alerts", <Alerts />], ["/google/security/alerts/:id", <AlertPage />], ["/google/investigate", <Investigate />],
+  ["/switch/:page?", <SwitchPage />],
 ];
 
 export function App() {
@@ -50,7 +65,7 @@ function Shell() {
   }, [pathname]);
   const showTicket = !!scenario && ticket;
   return (
-    <div className={`shell${showTicket ? " with-ticket" : ""}`}>
+    <div className={`shell${/^\/(entra|exchange|google|switch)(\/|$)/.test(pathname) ? " console" : ""}${showTicket ? " with-ticket" : ""}`}>
       <button className="skip btn" onClick={() => document.querySelector<HTMLElement>("main h1")?.focus()}>Skip to content</button>
       <nav className={`rail${menu ? " open" : ""}`} aria-label="Main">
         <Link to="/" className="brand"><img src="./icon.svg" alt="" />Campus IAM Lab</Link>
@@ -74,14 +89,8 @@ function Shell() {
           <Routes>
             <Route path="/" element={<Home />} /><Route path="/learn" element={<Learn />} />
             <Route path="/tickets" element={<Tickets />} /><Route path="/tickets/:id" element={<TicketDetail />} />
-            {(["entra", "google"] as const).flatMap((p) => [
-              <Route key={`${p}u`} path={`/${p}/users`} element={<Users key={p} provider={p} />} />, <Route key={`${p}ud`} path={`/${p}/users/:id`} element={<UserDetail provider={p} />} />,
-              <Route key={`${p}g`} path={`/${p}/groups`} element={<Groups key={p} provider={p} />} />, <Route key={`${p}gd`} path={`/${p}/groups/:id`} element={<GroupDetail provider={p} />} />,
-            ])}
-            <Route path="/entra/roles" element={<Roles />} /><Route path="/entra/pim" element={<Pim />} />
-            <Route path="/entra/conditional-access" element={<ConditionalAccess />} /><Route path="/entra/sign-ins" element={<SignIns />} /><Route path="/entra/audit" element={<Audit />} />
-            <Route path="/google/organizational-units" element={<OrgUnits />} /><Route path="/google/security/rules" element={<Rules />} />
-            <Route path="/google/security/alerts" element={<Alerts />} /><Route path="/google/investigate" element={<Investigate />} />
+            <Route path="/guide" element={<Guide />} /><Route path="/handbook/:section?" element={<Handbook />} />
+            {PAGES.map(([path, el]) => <Route key={path} path={path} element={<ConsoleFrame id={path.split("/")[1] as ConsoleId}>{el}</ConsoleFrame>} />)}
             <Route path="/soc/query" element={<Query />} /><Route path="/activity" element={<Activity />} /><Route path="/settings" element={<Settings />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

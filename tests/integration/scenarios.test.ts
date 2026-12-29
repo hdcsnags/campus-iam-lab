@@ -101,6 +101,31 @@ const SOLUTIONS: Record<string, (l: Lab) => void> = {
     l.evidence("casey", alertId);
     l.close("casey", "falsePositive");
   },
+  L13: (l) => {
+    const mailboxId = l.ok("morgan", { type: "mailbox.createShared", displayName: "Cedar Grove Attendance", address: "attendance.cedar@staff.example.org" }) as string;
+    for (const right of ["fullAccess", "sendAs"] as const) l.ok("morgan", { type: "mailbox.setDelegates", mailboxId, right, accountIds: ["ea-lena"] });
+    l.close("morgan", "fulfilled");
+  },
+  L14: (l) => {
+    expect(l.ok("morgan", { type: "mailflow.trace", sender: "northwind-supply.example", recipient: "fiona.grant", days: 1 })).toEqual(["msg-quote-1", "msg-quote-2"]);
+    l.ok("morgan", { type: "ticket.update", answers: { status: "Failed", rule: "Block program attachments" } });
+    l.evidence("morgan", "msg-quote-1");
+    l.close("morgan", "benign");
+  },
+  L15: (l) => {
+    l.evidence("morgan", "msg-payroll-fwd");
+    l.ok("morgan", { type: "ticket.update", answers: { address: "fgrant.archive@quickpost.example" } });
+    l.ok("morgan", { type: "mailbox.setForwarding", mailboxId: "mb-fiona", forwarding: null });
+    l.close("morgan", "truePositive");
+  },
+  L16: (l) => {
+    const groupId = l.ok("morgan", { type: "group.create", provider: "entra", name: "Emergency Contacts", description: "", kind: "distribution", membershipType: "assigned", roleAssignable: false, email: "emergency.contacts@staff.example.org" }) as string;
+    for (const accountId of ["ea-rowan", "ea-lena", "ea-dana"]) l.ok("morgan", { type: "group.addMember", groupId, accountId, as: "member" });
+    const ruleId = l.ok("morgan", { type: "mailflow.saveRule", rule: { name: "Label outside mail", mode: "enforce", conditions: [{ type: "senderLocation", value: "NotInOrganization" }], action: { type: "prependSubject", value: "[External] " }, exceptSenders: [] } }) as string;
+    expect(l.score().objectives.find((o) => o.id === "rule")?.met).toBe(false);
+    l.ok("morgan", { type: "mailflow.setRuleEnabled", ruleId, enabled: true });
+    l.close("morgan", "fulfilled");
+  },
 };
 
 describe("content", () => {
@@ -114,17 +139,18 @@ describe("content", () => {
       expect(s.allowedPersonaIds.every((x) => personaById(x)), s.id).toBe(true);
       expect(s.prerequisites.every((p) => listed.includes(p)), s.id).toBe(true);
       expect(s.ticket.targetAccountIds.every((t) => f.accounts.some((a) => a.id === t)), s.id).toBe(true);
-      const eventIds = new Set([...f.events, ...f.batches.flatMap((b) => b.events)].map((e) => e.id));
+      const eventIds = new Set([...f.events, ...f.batches.flatMap((b) => b.events), ...f.messages].map((e) => e.id));
       for (const c of [...s.objectives, ...s.penalties]) {
         expect(PREDICATES[c.predicateId as keyof typeof PREDICATES].schema.safeParse(c.params).success, `${s.id} ${c.predicateId}`).toBe(true);
-        for (const e of JSON.stringify(c.params).match(/ev-[\w-]+/g) ?? []) expect(eventIds.has(e), e).toBe(true);
+        for (const e of JSON.stringify(c.params).match(/(?:ev|msg)-[\w-]+/g) ?? []) expect(eventIds.has(e), e).toBe(true);
       }
     }
   });
 });
 
 describe("every exercise", () => {
-  for (const s of SCENARIOS) {
+  // The switch tickets (N01 onwards) are worked in switch.test.ts.
+  for (const s of SCENARIOS.filter((x) => !x.id.startsWith("N"))) {
     it(`${s.id} starts unsolved and can be completed with full marks`, () => {
       const l = Lab.scenario(s.id);
       expect(l.score().passed).toBe(false);

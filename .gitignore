@@ -8,3 +8,6 @@ test-results
 # Internal planning document, not for the public repository
 Enterprise-IAM-Training-Lab-Engineering-Spec.md
 *.tsbuildinfo
+
+# Source of the switch handbook. It holds home-network addresses, so it stays local.
+ciscolab/

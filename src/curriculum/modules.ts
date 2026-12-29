@@ -41,6 +41,46 @@ export const MODULES: Module[] = [
     ],
   },
   {
+    id: "exchange", title: "Exchange Online", scenarioIds: ["L13", "L14", "L15", "L16"],
+    lesson: [
+      { heading: "A mailbox is not an account", body: "The account lives in Entra and the mailbox lives in Exchange. Sign-in, passwords and sessions are Entra work. Delegation, forwarding and message trace are Exchange work, in a different admin center with a different role." },
+      { heading: "Three kinds of delegation", body: "Read and manage (Full Access) opens the mailbox. Send as sends from its address with no other name shown. Send on behalf shows both names. None of them includes the others." },
+      { heading: "Trace before you guess", body: "Message trace shows whether a message was delivered, filtered, quarantined or rejected, and which rule acted on it. Run it before you change any setting." },
+    ],
+  },
+  {
+    id: "switch-basics", title: "Switches: ports, VLANs and routing", scenarioIds: ["N01", "N02", "N03"],
+    lesson: [
+      { heading: "Two configurations", body: "Apply changes the running configuration at once. Save copies it to the startup configuration, which loads after a restart. An unsaved change disappears in a power cut." },
+      { heading: "A VLAN is a switch inside the switch", body: "Devices in different VLANs cannot reach each other without a router, even on neighbouring ports. An access port belongs to one VLAN. A trunk carries several and tags all but one." },
+      { heading: "Two ways to do everything", body: "The web interface and the command line change the same configuration. Click it first, then read the commands it produced. In interviews people ask for both." },
+    ],
+  },
+  {
+    id: "switch-voice", title: "Switches: phones and voice", scenarioIds: ["N04", "N05", "N13"],
+    lesson: [
+      { heading: "One socket, two devices", body: "The PC behind a phone sends untagged frames, which land in the data VLAN. The phone tags its own frames with the voice VLAN." },
+      { heading: "Mark, trust, queue", body: "The phone marks its packets, the switch believes the mark, and the mark picks a queue. If any one of the three is missing, voice waits behind downloads." },
+      { heading: "Let the switch tell the phone", body: "Over LLDP-MED the switch hands each phone its VLAN and markings, so nobody has to configure phones by hand." },
+    ],
+  },
+  {
+    id: "switch-security", title: "Switches: keeping the wrong things out", scenarioIds: ["N06", "N07", "N08", "N11"],
+    lesson: [
+      { heading: "How many, or who", body: "Port security counts MAC addresses. 802.1X asks each device to prove who it is through a RADIUS server, and sends the rest to a guest VLAN." },
+      { heading: "Trust the path to the server", body: "DHCP snooping accepts server replies only from trusted ports. Trust uplinks, never desks. ARP inspection and source guard build on its records." },
+      { heading: "First match wins", body: "An access list is read from the top and stops at the first match. Whatever matches nothing is denied." },
+    ],
+  },
+  {
+    id: "switch-operations", title: "Switches: running them", scenarioIds: ["N09", "N10", "N12", "N14", "N15", "N16"],
+    lesson: [
+      { heading: "Do not lock yourself out", body: "Know which port and VLAN you manage the switch through, and leave them alone. Check a management access list before you turn it on." },
+      { heading: "Back up, change, check, save", body: "Take a backup first. Make the change, test it, and only then save. If the test fails, a restart undoes everything unsaved." },
+      { heading: "Know the root and the server", body: "Decide which switch is the spanning tree root and what hands out addresses. Left alone, the network chooses for you." },
+    ],
+  },
+  {
     id: "investigate", title: "Investigation and response", scenarioIds: ["L11", "L10"],
     lesson: [
       { heading: "Ask the logs a precise question", body: "Start with the table and a time range, filter to what matters, then group and count. In SigninLogs, ResultType is text and \"0\" means success." },
