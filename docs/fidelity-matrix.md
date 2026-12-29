@@ -51,7 +51,7 @@ Verified 2026-12-28 against the linked documentation. "Matches" means the modell
 | Google Admin | Google's written help | Approximate. Google publishes almost no console screenshots | Users, groups, organizational units and alert center confirmed. Others are not |
 | Cisco switch | Cisco's administration guide and a lab guide written on a CBS350-8FP-E-2G | Approximate. Built from the written guide, not from screenshots | Every switch has its own address, so the lab uses 192.0.2.67 |
 
-The address bar in the lab shows which addresses are confirmed. The list is in `src/curriculum/places.ts`. Dashed purple boxes hold tools that do not exist in the real consoles. Controls outside the lab say so when clicked. The interface uses no vendor logos, fonts or images.
+The address bar in the lab shows which addresses are confirmed. The list is in `src/curriculum/places.ts`. Dashed purple boxes hold tools that do not exist in the real consoles. Controls outside the lab say so when clicked. Colours, type sizes, spacing and corner shapes follow Fluent 2 (Entra, Exchange) and Material 3 (Google Admin). Google Admin was styled from that design language, not from screenshots, so details may differ. The interface uses no vendor logos or images. Microsoft pages use Segoe UI where the computer has it. Google pages use Roboto, bundled under the Open Font License, in place of Google Sans.
 
 ## Unverified or unclear
 

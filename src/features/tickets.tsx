@@ -150,6 +150,7 @@ export function TicketPanel({ onClose }: { onClose: () => void }) {
         <>
           {def.handbook && <p><Link to={`/handbook/${def.handbook}`} onClick={onFollow}>Read the handbook chapter</Link></p>}
           <h3>Objectives</h3>
+          {live && <div className="tk-progress"><span>{live.objectives.filter((o) => o.met).length} of {live.objectives.length} done</span><div className="bar" aria-hidden="true"><svg viewBox="0 0 100 10" preserveAspectRatio="none"><rect width={(live.objectives.filter((o) => o.met).length / live.objectives.length) * 100} height="10" fill="#1d6b3c" /></svg></div></div>}
           <ul className="objectives">
             {def.objectives.map((o, i) => {
               const met = live?.objectives[i]?.met;

@@ -22,6 +22,8 @@ React pages -> run(action) -> dispatch(state, command)
 | `src/data` | Seeded fixtures, story overlays, storage, migration, import and export |
 | `src/app`, `src/ui`, `src/features` | Shell and store, shared components, pages |
 
+**Styles.** `styles.css` holds layout for the lab pages, `console.css` the console layout, and `skin.css`, loaded last, the colours and type for the lab and for each console.
+
 **Consoles.** `src/ui/console.tsx` draws the browser frame, menus and page layout. Pages in `src/features/entra`, `exchange` and `google` sit inside it.
 
 **Switch.** The configuration is stored as sections of text lines, the way `show running-config` prints it. The terminal and the web pages both go through the same command interpreter. `bench.ts` works out from that configuration which VLAN each device lands in, its address, what it can reach, which ports shut and whether the learner has locked themselves out. Terminal text and history live in memory only.

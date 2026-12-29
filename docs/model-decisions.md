@@ -19,6 +19,7 @@ Where the simulator departs from the engineering spec, or picks one reading of i
 | No reason box for resets, blocking or revoking | The products do not ask for one. The command still accepts a reason. PIM activation and approval still require one, as in the product. |
 | Temporary passwords show a fixed fake value | Learners see the copy step without the lab ever creating a password. |
 | School and department are required when creating a user | The products leave them optional. Dynamic groups and exercises here depend on them. |
+| Vendor colours and type, but no logos or proprietary fonts | Learners should recognise the real consoles on sight. The SIMULATION bar and the absence of logos and sign-in pages keep the lab from passing as the real thing. |
 | Plain text area instead of Monaco | The spec allows it. It keeps the content policy strict, uses a native control and avoids a large download. |
 | ESLint 9 | The accessibility plugin does not yet accept ESLint 10. |
 | Switch web pages run CLI lines | One interpreter means the web and the terminal cannot disagree, and learners can see the command behind each click. |

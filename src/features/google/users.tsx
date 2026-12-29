@@ -38,6 +38,7 @@ export function GoogleUsers() {
   const rows = lab.accounts.filter((a) => a.provider === "google" && `${a.displayName} ${a.login}`.toLowerCase().includes(w) && within(a.ouId) && (!state || String(a.enabled) === state));
   const list = (
     <div className="blade-body">
+      <h2 className="g-card-head">Users <span>| Showing users from {ou ? ouPath(lab, ou) : "all organizational units"}</span></h2>
       <div className="cmds"><Cmd icon="plus" label="Add new user" onClick={() => void go("/google/users/new")} /><Cmd icon="copy" label="Bulk update users" /><Cmd icon="download" label="Download users" />
         <MenuButton label="More" items={[["Change organizational unit", () => setTask({ kind: "move", ids: picked })], ["Suspend selected users", undefined], ["Add selected users to groups", undefined]]} disabled={!picked.length} /></div>
       <div className="pills" role="search"><TextField label="Search users" name="q" type="search" value={q} onChange={(e) => setQ(e.target.value)} /><SelectField label="User status" value={state} options={[["", "Any"], ["true", "Active"], ["false", "Suspended"]]} onChange={(e) => setState(e.target.value)} /></div>
