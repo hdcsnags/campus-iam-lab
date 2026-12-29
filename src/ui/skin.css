@@ -1,6 +1,6 @@
 /*
  * Visual layer, loaded last. Three parts: the lab's own pages, the simulated browser, and one look per console.
- * Console colours and sizes follow each vendor's public design language (Fluent 2 for Microsoft, Material 3 for Google).
+ * Entra and Google Admin colours and sizes were matched by eye to screenshots of the live consoles. Exchange follows Fluent 2.
  * No vendor logo, icon or proprietary font is used. Roboto is bundled under the Open Font License.
  */
 
@@ -157,71 +157,102 @@ dialog { border-radius: 14px; }
 .con-exchange .con-menu a[aria-current="page"] { background: #ebf3fc; color: #0f548c; }
 .con-exchange { font-size: 14px; } .con-exchange .grid td { height: 42px; } .con-exchange .grid th, .con-exchange .con-menu { font-size: 14px; }
 
-/* ---------- Google Admin: Material 3 ---------- */
-.browser[data-area="google"] { --accent: #0b57d0; --accent-soft: #e8f0fe; }
-.con-google { font-family: Roboto, Arial, sans-serif; font-size: 14px; color: #1f1f1f; background: #f8fafd; letter-spacing: 0.1px; }
-.con-google .con-top { min-height: 64px; background: #f8fafd; padding: 0 12px 0 8px; gap: 4px 8px; }
-.con-google .con-icon { width: 40px; height: 40px; border-radius: 50%; color: #444746; }
-.con-google .con-name { font-size: 22px; color: #444746; min-width: 180px; padding-left: 4px; letter-spacing: 0; }
+/* ---------- Google Admin: matched to the live console (white bars, grey page, white cards, #1a73e8) ---------- */
+.browser[data-area="google"] { --accent: #1a73e8; --accent-soft: #e8f0fe; }
+.con-google { font-family: Roboto, Arial, sans-serif; font-size: 13px; color: #202124; background: #fff; }
+.con-google .con-top { min-height: 64px; background: #fff; padding: 0 12px 0 10px; gap: 4px 8px; }
+.con-google .con-icon { width: 40px; height: 40px; border-radius: 50%; color: #5f6368; }
+.con-google .con-name { font-size: 20px; font-weight: 400; color: #202124; min-width: 190px; padding-left: 6px; }
 .con-google .con-search { flex-basis: 720px; margin: 0 auto 0 0; }
-.con-google .con-search input { min-height: 48px; border-radius: 24px; background: #e9eef6; padding-left: 48px; font-size: 16px; }
-.con-google .con-search > .icon { left: 16px; width: 20px; height: 20px; margin-top: -10px; color: #444746; }
-.con-google .con-search input:focus { background: #fff; box-shadow: 0 1px 3px rgb(60 64 67 / 0.3), 0 4px 8px 3px rgb(60 64 67 / 0.15); outline: 0; }
-.con-google .con-menu { background: #f8fafd; flex-basis: 256px; padding: 4px 12px 24px 0; font-size: 14px; }
-.con-google .con-menu a, .con-google .con-menu button, .con-google .con-menu summary { min-height: 40px; padding: 8px 16px 8px 24px; gap: 16px; border-radius: 0 20px 20px 0; color: #1f1f1f; font-weight: 500; }
-.con-google .con-menu .icon { width: 20px; height: 20px; color: #444746; }
-.con-google .con-menu li li a, .con-google .con-menu li li button { padding-left: 60px; font-weight: 400; min-height: 36px; }
-.con-google .con-menu a:hover, .con-google .con-menu button:hover, .con-google .con-menu summary:hover { background: #e9eef6; }
-.con-google .con-menu a[aria-current="page"] { background: #c2e7ff; color: #001d35; font-weight: 500; }
-.con-google .con-main { background: #fff; border: 0; border-radius: 16px 0 0 0; padding: 16px 24px 48px; }
-.con-google .con-crumbs { font-size: 14px; color: #444746; } .con-google .con-crumbs a { color: #444746; }
-.con-google .blade-head { padding: 4px 0 16px; }
-.con-google .blade-head h1 { font-size: 24px; font-weight: 400; line-height: 32px; letter-spacing: 0; color: #1f1f1f; }
-.con-google .blade-head p { font-size: 14px; color: #444746; }
-.con-google .cmds { border: 0; gap: 4px; padding: 0; }
-.con-google .cmd { color: #0b57d0; font-weight: 500; border-radius: 20px; padding: 8px 14px; min-height: 36px; letter-spacing: 0.25px; }
-.con-google .cmd:hover { background: #e8f0fe; } .con-google .cmd .icon:first-child { color: #0b57d0; }
-.con-google .cmd:disabled { color: #8f9194; } 
-.con-google .card, .g-card { border: 1px solid #c4c7c5; border-radius: 12px; padding: 20px 24px; background: #fff; }
-.con-google .card h2 { font-size: 16px; font-weight: 500; }
-.con-google .card .big { font-size: 28px; font-weight: 400; }
-.con-google .glist { grid-template-columns: 260px minmax(0, 1fr); gap: 16px; align-items: start; }
-.con-google .glist > section, .con-google .glist > .blade-body { border: 1px solid #c4c7c5; border-radius: 12px; padding: 16px; }
-.con-google .glist > .blade-body { padding: 8px 0 8px; gap: 8px; }
-.con-google .glist > .blade-body > :not(.grid-wrap) { margin: 0 16px; }
-.g-card-head { font-size: 16px; font-weight: 500; padding: 8px 0 4px; } .g-card-head span { font-weight: 400; color: #444746; }
-.con-google .tree li > button { border-radius: 16px; padding: 6px 12px; } .con-google .tree li > button[aria-pressed="true"] { background: #c2e7ff; color: #001d35; font-weight: 500; }
-.con-google .grid th { font-size: 12px; font-weight: 500; color: #444746; padding: 10px 16px; border-bottom: 1px solid #c4c7c5; letter-spacing: 0.1px; }
-.con-google .grid td { padding: 8px 16px; height: 52px; border-bottom: 1px solid #e3e3e3; }
-.con-google .grid tbody tr:hover td { background: #f0f4f9; } .con-google .grid tr.on td { background: #e8f0fe; }
-.con-google .grid a { color: #1f1f1f; font-weight: 500; } .con-google .grid a:hover { color: #0b57d0; }
-.con-google .avatar { width: 32px; height: 32px; }
-.con-google .avatar.big { width: 72px; height: 72px; }
-.con-google .row-actions .btn, .con-google .row-actions .btn.small { border: 0; background: none; color: #0b57d0; font-weight: 500; min-height: 32px; padding: 4px 10px; }
-.con-google .row-actions .btn:hover { background: #dbe7fb; }
-.con-google .btn { min-height: 40px; border-radius: 20px; border-color: #747775; color: #0b57d0; font-weight: 500; padding: 8px 22px; letter-spacing: 0.25px; }
-.con-google .btn.small { min-height: 32px; padding: 4px 14px; }
-.con-google .btn:hover { background: #e8f0fe; border-color: #747775; }
-.con-google .btn.primary, .con-google .btn.danger { background: #0b57d0; border-color: #0b57d0; color: #fff; }
-.con-google .btn.primary:hover, .con-google .btn.danger:hover { background: #0a4cb8; filter: none; box-shadow: 0 1px 2px rgb(0 0 0 / 0.3); }
-.con-google .btn:disabled { background: #e3e3e3; color: #747775; border-color: #e3e3e3; }
-.con-google .field > label, .con-google legend { font-size: 12px; font-weight: 500; color: #444746; }
-.con-google .field input:not([type="checkbox"], [type="radio"], [type="range"]), .con-google .field select, .con-google .field textarea { min-height: 44px; border: 1px solid #747775; border-radius: 4px; padding: 8px 14px; font-size: 14px; }
-.con-google .field :is(input, select, textarea):focus { outline: 2px solid #0b57d0; outline-offset: -1px; }
-.con-google .pivot { gap: 0 8px; border-bottom-color: #c4c7c5; } .con-google .pivot button { padding: 12px 16px; font-weight: 500; color: #444746; } .con-google .pivot button[aria-pressed="true"] { color: #0b57d0; border-bottom-width: 3px; }
-.con-google dialog { border-radius: 28px; box-shadow: 0 4px 8px 3px rgb(0 0 0 / 0.15), 0 1px 3px rgb(0 0 0 / 0.3); }
-.con-google dialog.side { border-radius: 16px 0 0 16px; }
-.con-google .dialog-head { padding: 24px 24px 12px; } .con-google .dialog-head h2 { font-size: 24px; font-weight: 400; line-height: 32px; }
-.con-google .dialog-body { padding: 8px 24px 24px; }
+.con-google .con-search input { min-height: 46px; border-radius: 24px; background: #f1f3f4; padding-left: 56px; font-size: 16px; color: #202124; }
+.con-google .con-search input::placeholder { color: #5f6368; }
+.con-google .con-search > .icon { left: 20px; width: 20px; height: 20px; margin-top: -10px; color: #202124; }
+.con-google .con-search input:focus { background: #fff; box-shadow: 0 1px 1px rgb(65 69 73 / 0.3), 0 1px 3px 1px rgb(65 69 73 / 0.15); outline: 0; }
+.con-google .con-me small { color: #5f6368; }
+.con-google .con-menu { background: #fff; flex-basis: 256px; padding: 8px 8px 24px 0; font-size: 13px; }
+.con-google .con-menu a, .con-google .con-menu button, .con-google .con-menu summary { min-height: 40px; padding: 6px 12px 6px 28px; gap: 16px; border-radius: 0 20px 20px 0; border-left: 0; color: #202124; font-weight: 400; }
+.con-google .con-menu summary { padding-left: 12px; }
+.con-google .con-menu summary::after { order: -1; margin: 0 -6px 0 0; width: 0; height: 0; border: solid transparent; border-width: 4px 0 4px 6px; border-left-color: #5f6368; transform: none; }
+.con-google .con-menu details[open] > summary::after { transform: rotate(90deg); }
+.con-google .con-menu .icon { width: 20px; height: 20px; color: #444746; stroke-width: 1.5; }
+.con-google .con-menu li li a, .con-google .con-menu li li button { padding-left: 60px; min-height: 36px; }
+.con-google .con-menu a:hover, .con-google .con-menu button:hover, .con-google .con-menu summary:hover { background: #f1f3f4; }
+.con-google .con-menu a[aria-current="page"] { background: #e8f0fe; color: #1967d2; font-weight: 500; }
+.con-google .con-menu a[aria-current="page"] .icon { color: #1967d2; }
+.con-google .con-main { background: #f8f9fa; border: 0; border-top: 1px solid #dadce0; border-left: 1px solid #dadce0; border-radius: 0; padding: 0 24px 48px; }
+.con-google .con-crumbs { font-size: 13px; background: #fff; border-bottom: 1px solid #dadce0; margin: 0 -24px; padding: 11px 28px; }
+.con-google .con-crumbs a { color: #5f6368; } .con-google .con-crumbs li::after { color: #5f6368; margin: 0 10px; }
+.con-google .blade-head { padding: 18px 4px 12px; }
+.con-google .blade-head h1 { font-size: 22px; font-weight: 400; line-height: 28px; color: #202124; }
+.con-google .blade-head p { font-size: 13px; color: #5f6368; }
+.con-google .blade > .blade-body { background: #fff; border: 1px solid #dadce0; padding: 16px 24px 24px; }
+.con-google .blade > .blade-body:has(> .cards:first-child), .con-google .blade > .blade-body:has(> .gprofile) { background: none; border: 0; padding: 0; }
+.con-google .cmds { border: 0; gap: 4px 12px; padding: 0; }
+.con-google .cmd { color: #1a73e8; font-weight: 500; font-size: 13px; border-radius: 4px; padding: 8px; min-height: 36px; letter-spacing: 0.2px; }
+.con-google .cmd:hover { background: #f1f6fe; } .con-google .cmd .icon:first-child { color: #1a73e8; }
+.con-google .cmd:disabled { color: #80868b; }
+.con-google .card, .con-google .gprofile > aside { border: 1px solid #dadce0; border-radius: 8px; padding: 16px 20px; background: #fff; box-shadow: 0 1px 2px rgb(60 64 67 / 0.1); }
+.con-google .card h2 { font-size: 16px; font-weight: 400; color: #202124; }
+.con-google .card .big { font-size: 26px; font-weight: 400; }
+.con-google .glist { grid-template-columns: 250px minmax(0, 1fr); gap: 16px; align-items: start; }
+.con-google .glist > section, .con-google .glist > .blade-body { border: 1px solid #dadce0; padding: 12px; }
+.con-google .glist > .blade-body { padding: 8px 0; gap: 8px; }
+.con-google .glist > .blade-body > :not(.grid-wrap) { margin: 0 20px; }
+.g-card-head { font-size: 15px; font-weight: 500; padding: 8px 0 4px; } .g-card-head span { font-weight: 400; color: #5f6368; }
+.con-google .tree li > button { border-radius: 0 16px 16px 0; padding: 6px 12px; } .con-google .tree li > button[aria-pressed="true"] { background: #e8f0fe; color: #1967d2; font-weight: 500; }
+.con-google .grid th { font-size: 12px; font-weight: 500; color: #5f6368; padding: 14px 16px; background: #f8f9fa; border-top: 1px solid #e0e0e0; border-bottom: 1px solid #e0e0e0; }
+.con-google .grid td { padding: 6px 16px; height: 48px; border-bottom: 1px solid #e0e0e0; font-size: 13px; }
+.con-google .grid tbody tr:hover td { background: #f5f5f5; } .con-google .grid tr.on td { background: #e8f0fe; }
+.con-google .grid a { color: #202124; font-weight: 400; } .con-google .grid a:hover { color: #1a73e8; }
+.con-google .avatar { width: 32px; height: 32px; } .con-google .avatar.big { width: 72px; height: 72px; }
+.con-google .row-actions .btn, .con-google .row-actions .btn.small { border: 0; background: none; color: #1a73e8; font-weight: 500; min-height: 32px; padding: 4px 8px; font-size: 13px; }
+.con-google .row-actions .btn:hover { background: #e8f0fe; }
+.con-google .btn { min-height: 36px; border-radius: 4px; border-color: #dadce0; color: #1a73e8; font-weight: 500; padding: 6px 16px; letter-spacing: 0.25px; }
+.con-google .btn.small { min-height: 30px; padding: 4px 10px; }
+.con-google .btn:hover { background: #f6fafe; border-color: #d2e3fc; }
+.con-google .btn.primary, .con-google .btn.danger { background: #1a73e8; border-color: #1a73e8; color: #fff; }
+.con-google .btn.primary:hover, .con-google .btn.danger:hover { background: #1b66c9; filter: none; box-shadow: 0 1px 2px rgb(60 64 67 / 0.3), 0 1px 3px 1px rgb(60 64 67 / 0.15); }
+.con-google .btn:disabled { background: #f1f3f4; color: #80868b; border-color: #f1f3f4; }
+.con-google .field > label, .con-google legend { font-size: 12px; font-weight: 400; color: #5f6368; }
+.con-google .field input:not([type="checkbox"], [type="radio"], [type="range"]), .con-google .field select, .con-google .field textarea { min-height: 40px; border: 0; border-bottom: 1px solid #80868b; border-radius: 4px 4px 0 0; background: #f1f3f4; padding: 8px 12px; font-size: 13px; }
+.con-google .field :is(input, select, textarea):focus { outline: 0; border-bottom: 2px solid #1a73e8; }
+.con-google .pivot { gap: 0 8px; border-bottom-color: #dadce0; } .con-google .pivot button { padding: 12px 16px; font-weight: 500; color: #5f6368; font-size: 13px; } .con-google .pivot button[aria-pressed="true"] { color: #1a73e8; border-bottom-width: 2px; }
+.con-google dialog { border-radius: 8px; box-shadow: 0 24px 38px 3px rgb(0 0 0 / 0.14), 0 9px 46px 8px rgb(0 0 0 / 0.12); }
+.con-google dialog.side { border-radius: 0; }
+.con-google .dialog-head { padding: 22px 24px 10px; } .con-google .dialog-head h2 { font-size: 18px; font-weight: 400; line-height: 26px; }
+.con-google .dialog-body { padding: 8px 24px 20px; }
 .con-google dialog .dialog-foot .btn:not(.primary):not(.danger) { border-color: transparent; }
-.con-google .gprofile > aside { border-color: #c4c7c5; border-radius: 12px; padding: 24px; }
-.con-google .found { font-weight: 400; color: #444746; font-size: 14px; }
-.con-google .switch input:checked { background: #0b57d0; border-color: #0b57d0; }
-.con-google .banner { background: #e8f0fe; border-radius: 12px; }
+.con-google .found { font-weight: 400; color: #5f6368; font-size: 13px; }
+.con-google .tag.good { color: #188038; } .con-google .tag.idle { color: #5f6368; }
+.con-google .switch input:checked { background: #1a73e8; border-color: #1a73e8; }
+.con-google .banner { background: #e8f0fe; border-radius: 8px; color: #174ea6; }
 .con-google details.about summary { font-weight: 500; }
 
+/* ---------- Entra: details matched to the live admin center ---------- */
+.browser[data-area="entra"] { --accent: #0078d4; --accent-soft: #eff6fc; }
+.con-entra .con-search input { background: #fff; border-radius: 4px; min-height: 28px; }
+.con-entra .con-menu { background: #f0f0f0; border-right: 0; }
+.con-entra .con-menu a, .con-entra .con-menu button, .con-entra .con-menu summary { min-height: 36px; padding-top: 7px; padding-bottom: 7px; }
+.con-entra .con-menu a[aria-current="page"] { background: none; }
+.con-entra .con-menu a[aria-current="page"]::before { background: #0078d4; top: 5px; bottom: 5px; }
+.con-entra .con-menu .icon { color: #0078d4; }
+.con-entra .con-menu li li .icon { color: #323130; }
+.con-entra .con-crumbs a { color: #323130; } .con-entra .con-crumbs li::after { content: "\203A"; margin: 0 8px; color: #605e5c; }
+.con-entra .blade-side a, .con-entra .blade-side button { padding: 4px 8px; min-height: 30px; }
+.con-entra .blade-side a[aria-current] { background: #edebe9; }
+.con-entra .pills .cmd { background: #deecf9; border-radius: 16px; padding: 3px 14px; min-height: 28px; }
+.con-entra .btn { border-radius: 2px; border-color: #8a8886; }
+.con-entra .btn.primary, .con-entra .btn.danger { background: #0078d4; border-color: #0078d4; }
+.con-entra .btn.primary:hover, .con-entra .btn.danger:hover { background: #106ebe; border-color: #106ebe; }
+.con-entra .card { border-radius: 2px; box-shadow: 0 1.6px 3.6px rgb(0 0 0 / 0.13), 0 0.3px 0.9px rgb(0 0 0 / 0.11); }
+.con-entra .banner { background: #f0f6ff; border-radius: 0; }
+.con-entra .cmd .icon:first-child, .con-entra .blade-side .icon { color: #0078d4; }
+.con-entra .toggle button[aria-pressed="true"] { background: #0078d4; }
+.con-entra .field input:not([type="checkbox"], [type="radio"], [type="range"]), .con-entra .field select, .con-entra .field textarea { border: 1px solid #8a8886; border-radius: 2px; }
+.con-entra .field :is(input, select, textarea):focus { border: 1px solid #0078d4; outline: 1px solid #0078d4; }
+
 @media (max-width: 1000px) { .con-google .glist { grid-template-columns: minmax(0, 1fr); } .con-google .con-name { min-width: 0; } .con-entra .blade.with-side { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 620px) { .content { padding: 20px 16px 48px; } .con-google .con-search input { min-height: 40px; font-size: 14px; } .con-google .con-main { padding: 12px 12px 32px; border-radius: 0; } .con-google .glist > .blade-body > :not(.grid-wrap) { margin: 0 12px; } }
+@media (max-width: 620px) { .content { padding: 20px 16px 48px; } .con-google .con-search input { min-height: 40px; font-size: 14px; } .con-google .con-main { padding: 0 12px 32px; } .con-google .con-crumbs { margin: 0 -12px; padding: 10px 14px; } .con-google .blade > .blade-body { padding: 12px; } .con-google .glist > .blade-body > :not(.grid-wrap) { margin: 0 12px; } .con-google .con-menu { box-shadow: 4px 0 18px rgb(0 0 0 / 0.2); } }
 @media (prefers-reduced-motion: reduce) { .btn, .space { transition: none; } }
 .con-main a { text-decoration: none; } .con-main a:hover { text-decoration: underline; }
 .con-main .btn:hover, .con-main .cmd:hover { text-decoration: none; }

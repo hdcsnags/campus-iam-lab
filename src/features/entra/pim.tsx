@@ -16,7 +16,9 @@ type Item = { id: string; accountId: string; targetId: string; targetType: "role
 export function Pim() {
   const lab = useLab((s) => s.lab);
   const persona = usePersona();
-  const tab = useTab("mine");
+  const asked = useTab("mine");
+  // An address with an unknown tab still opens My roles.
+  const tab = ["mine", "requests", "approve", "roles", "history"].includes(asked) ? asked : "mine";
   const [params] = useSearchParams();
   const kind = params.get("kind") === "groups" ? "group" : "role";
   const me = actorAccount(lab, persona, "entra");
@@ -81,7 +83,8 @@ function Activate({ item, onClose }: { item: Item; onClose: () => void }) {
         <Field label="Reason (max 500 characters) *">{(p) => <textarea {...p} name="reason" maxLength={500} />}</Field>
         {policy.requireApproval && <p className="note">This activation needs approval from another person.</p>}
         <ErrorNote error={error} />
-        <div className="dialog-foot"><button type="button" className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={busy}>Activate</button></div>
+        <div className="dialog-foot"><button type="button" className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={busy || (policy.requireMfa && !mfa)} aria-describedby={policy.requireMfa && !mfa ? "pim-verify-first" : undefined}>Activate</button></div>
+        {policy.requireMfa && !mfa && <p id="pim-verify-first" className="muted">Activate stays unavailable until you click the verification banner at the top of this pane.</p>}
       </form>
     </Dialog>
   );

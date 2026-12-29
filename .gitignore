@@ -11,3 +11,6 @@ Enterprise-IAM-Training-Lab-Engineering-Spec.md
 
 # Source of the switch handbook. It holds home-network addresses, so it stays local.
 ciscolab/
+
+# Reference screenshots from a live tenant. Never commit.
+michael/

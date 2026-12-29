@@ -104,7 +104,7 @@ export const entraHandlers: Pick<HandlerMap,
     if (activationOf(state, e.id)) throw new DomainError("ALREADY_ACTIVE", `${e.label} is already active.`);
     if (state.requests.some((r) => r.eligibleAssignmentId === e.id && r.state === "pending")) throw new DomainError("ALREADY_ACTIVE", "A request for this assignment is already waiting for approval.");
     const policy = state.pimPolicies.find((p) => p.targetId === e.targetId) ?? { targetId: e.targetId, maxMinutes: 480, requireJustification: true, requireMfa: true, requireApproval: false };
-    if (policy.requireMfa && !a.mfaAcknowledged) throw new DomainError("MFA_REQUIRED", "This role requires MFA at activation.", "Complete the simulated MFA step. It never asks for a code.");
+    if (policy.requireMfa && !a.mfaAcknowledged) throw new DomainError("MFA_REQUIRED", "This role requires MFA at activation.", "Click the Additional verification required banner first. It never asks for a code.");
     if (policy.requireJustification && a.justification.length < 10) throw new DomainError("JUSTIFICATION_REQUIRED", "Write a justification of at least 10 characters.", "Name the ticket and the task.");
     if (a.minutes > policy.maxMinutes) throw new DomainError("DURATION_EXCEEDED", `The policy allows at most ${policy.maxMinutes} minutes.`, "Request only the time the task needs.");
     const [s, id] = nextId(state, "req");

@@ -48,10 +48,10 @@ Verified 2026-12-28 against the linked documentation. "Matches" means the modell
 |---|---|---|---|
 | Entra | Microsoft's current written steps | Microsoft's public screenshots, some of them older | Home and Conditional Access confirmed. Other page addresses are not |
 | Exchange | Microsoft's written steps | Message trace from screenshots. Mailboxes, groups and rules are approximate | Home, message trace and rules confirmed. Mailboxes and groups are not |
-| Google Admin | Google's written help | Approximate. Google publishes almost no console screenshots | Users, groups, organizational units and alert center confirmed. Others are not |
+| Google Admin | Google's written help | Colours, menu and tables matched to live screenshots of four pages. The Users pages were not among them | Users, groups, organizational units and alert center confirmed. Others are not |
 | Cisco switch | Cisco's administration guide and a lab guide written on a CBS350-8FP-E-2G | Approximate. Built from the written guide, not from screenshots | Every switch has its own address, so the lab uses 192.0.2.67 |
 
-The address bar in the lab shows which addresses are confirmed. The list is in `src/curriculum/places.ts`. Dashed purple boxes hold tools that do not exist in the real consoles. Controls outside the lab say so when clicked. Colours, type sizes, spacing and corner shapes follow Fluent 2 (Entra, Exchange) and Material 3 (Google Admin). Google Admin was styled from that design language, not from screenshots, so details may differ. The interface uses no vendor logos or images. Microsoft pages use Segoe UI where the computer has it. Google pages use Roboto, bundled under the Open Font License, in place of Google Sans.
+The address bar in the lab shows which addresses are confirmed. The list is in `src/curriculum/places.ts`. Dashed purple boxes hold tools that do not exist in the real consoles. Controls outside the lab say so when clicked. Entra and Google Admin colours, type sizes and spacing were matched by eye to screenshots of the live consoles, which stay out of the repository. Exchange follows Fluent 2 and was not compared with a live screen. The interface uses no vendor logos or images. Microsoft pages use Segoe UI where the computer has it. Google pages use Roboto, bundled under the Open Font License, in place of Google Sans.
 
 ## Unverified or unclear
 
