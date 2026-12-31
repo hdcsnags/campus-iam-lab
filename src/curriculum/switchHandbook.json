@@ -321,6 +321,378 @@
   ]
  },
  {
+  "id": "real-internet",
+  "title": "On a real home network: internet for the lab VLANs",
+  "blocks": [
+   {
+    "t": "p",
+    "x": [
+     "The simulated switch in this lab uses 10.10.x.x inside its VLANs, and nothing on it needs the internet. Build the same VLANs on a real switch at home and devices get an address but cannot get online. This chapter explains why, and a workaround that was tested on a real CBS350. As in the rest of the handbook, 192.0.2.x stands in for the home network. On a real one, read it as that network's own range."
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "The problem"
+   },
+   {
+    "t": "p",
+    "x": [
+     "A VLAN with its own address range is a separate network. For a separate network to get online, the device that connects to the internet has to know it exists. At home that device is the internet provider's box, here 192.0.2.254, and it knows one network only: its own. Most of these boxes have no setting for adding another."
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "Follow one packet from a device at 10.10.10.50 to a website:"
+    ]
+   },
+   {
+    "t": "ol",
+    "items": [
+     {
+      "x": [
+       "The device sends to its gateway, the switch. Fine."
+      ]
+     },
+     {
+      "x": [
+       "The switch forwards it to the provider's box. Fine."
+      ]
+     },
+     {
+      "x": [
+       "The reply comes back addressed to 10.10.10.50. The provider's box looks in its own table, finds no entry for 10.10.10.x, and drops it."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "Each router decides only its own next hop from its own table. A route on the switch cannot teach the provider's box anything. The usual fixes are a static route on that box, which many do not offer, or a router that does address translation in between, which this switch cannot do."
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "The workaround: borrowed addresses and ARP Proxy"
+   },
+   {
+    "t": "p",
+    "x": [
+     "A provider's box usually hands out only part of its range. In this example it hands out 192.0.2.64 to .253, so .1 to .63 belong to its network but are never used. The lab VLANs are built from those spare addresses, in small blocks."
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "To the provider's box, 192.0.2.34 is just another device on its own network. To deliver a packet there it asks on the wire \"who has 192.0.2.34?\". That question is called ARP. The device is not on that wire, it is behind the switch in VLAN 10, so the switch answers on its behalf: \"send it to me\". That is ",
+     [
+      "b",
+      "ARP Proxy"
+     ],
+     ". The box hands the packet to the switch, and the switch routes it into the right VLAN."
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "The result is real VLANs, each with its own gateway and address pool on the switch, and working internet, with no change to the provider's box."
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "The address map"
+   },
+   {
+    "t": "table",
+    "heads": [
+     "VLAN",
+     "Name",
+     "Block",
+     "Gateway (the switch)",
+     "Handed out by DHCP"
+    ],
+    "rows": [
+     [
+      [
+       "1"
+      ],
+      [
+       "Main network"
+      ],
+      [
+       "192.0.2.0/24"
+      ],
+      [
+       "Provider's box, .254"
+      ],
+      [
+       ".64 to .253, by the provider's box"
+      ]
+     ],
+     [
+      [
+       "10"
+      ],
+      [
+       "Data"
+      ],
+      [
+       "192.0.2.32/29"
+      ],
+      [
+       ".33"
+      ],
+      [
+       ".34 to .38"
+      ]
+     ],
+     [
+      [
+       "20"
+      ],
+      [
+       "Voice"
+      ],
+      [
+       "192.0.2.40/29"
+      ],
+      [
+       ".41"
+      ],
+      [
+       ".42 to .46"
+      ]
+     ],
+     [
+      [
+       "30"
+      ],
+      [
+       "Guest"
+      ],
+      [
+       "192.0.2.48/29"
+      ],
+      [
+       ".49"
+      ],
+      [
+       ".50 to .54"
+      ]
+     ]
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "A /29 block is eight addresses: one names the block, one is the broadcast, one is the gateway, and five are left for devices. That is enough to show how a VLAN works."
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "What to configure"
+   },
+   {
+    "t": "p",
+    "x": [
+     "These commands are for a real switch. The simulated one does not model ARP Proxy, so they can be copied but not run here."
+    ]
+   },
+   {
+    "t": "text",
+    "text": "! ARP Proxy is off by default on this switch. This turns it on.\nconfigure\nno ip arp proxy disable\n\n! One gateway address per VLAN, carved from the spare range.\ninterface vlan 10\nname Data\nip address 192.0.2.33 255.255.255.248\nexit\n\n! One DHCP pool per VLAN.\nip dhcp server\nip dhcp pool network LAB-DATA\naddress low 192.0.2.34 high 192.0.2.38 255.255.255.248\ndefault-router 192.0.2.33\ndns-server 192.0.2.254\nexit\n\n! Keeps the rest of the home from being answered by the switch's DHCP server.\nip access-list extended UPLINK-NO-DHCP-IN\ndeny udp any any any 67\npermit ip any any\nexit\ninterface gi10\nservice-acl input UPLINK-NO-DHCP-IN default-action permit-any\nend"
+   },
+   {
+    "t": "ul",
+    "items": [
+     {
+      "x": [
+       "The switch refuses to run a DHCP server while its own address comes from DHCP. Give it a fixed management address first, as in ",
+       [
+        "a",
+        "lab 12",
+        "#lab-dhcp"
+       ],
+       "."
+      ]
+     },
+     {
+      "x": [
+       "When each gateway address is added, the switch logs a warning that the block overlaps the main network. That is expected and is the whole trick: the switch prefers the smaller, more specific block when deciding where an address lives."
+      ]
+     },
+     {
+      "x": [
+       "Repeat the gateway and the pool for VLAN 20 and VLAN 30 with their own blocks."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "See it working"
+   },
+   {
+    "t": "path",
+    "steps": [
+     "IPv4 Configuration",
+     "ARP Proxy"
+    ]
+   },
+   {
+    "t": "text",
+    "text": "show arp configuration\nshow ip interface\nping ip 192.0.2.254 source 192.0.2.33"
+   },
+   {
+    "t": "out",
+    "text": "Global configuration:\n        ARP Proxy:    enabled\n\n192.0.2.33/29      vlan 10   UP/UP      Static\n192.0.2.67/24      vlan 1    UP/UP      Static\n\n18 bytes from 192.0.2.254: icmp_seq=1. time=0 ms"
+   },
+   {
+    "t": "p",
+    "x": [
+     "The ping is sent from a VLAN 10 address, so a reply proves the provider's box found its way back through the switch. On the real switch the same ping got no reply while ARP Proxy was off. A VLAN shows UP/DOWN, and cannot be used as a ping source, until one of its ports has a device plugged in."
+    ]
+   },
+   {
+    "t": "p",
+    "x": [
+     "The real proof is a laptop: plug it into a VLAN 10 port, check it received 192.0.2.34 with gateway 192.0.2.33, and open a website."
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "What changes in the labs"
+   },
+   {
+    "t": "p",
+    "x": [
+     "With this in place on a real switch, three chapters use the carved blocks in place of 10.10.x.x. The steps are the same."
+    ]
+   },
+   {
+    "t": "ul",
+    "items": [
+     {
+      "x": [
+       [
+        "a",
+        "Lab 3",
+        "#lab-routing"
+       ],
+       ": the gateway for VLAN 10 is 192.0.2.33 with mask 255.255.255.248, and a laptop in VLAN 10 reaches the internet."
+      ]
+     },
+     {
+      "x": [
+       [
+        "a",
+        "Lab 11",
+        "#lab-acl"
+       ],
+       ": the Guest block is ",
+       [
+        "code",
+        "192.0.2.48 0.0.0.7"
+       ],
+       ". Permit traffic to that block first, then deny ",
+       [
+        "code",
+        "192.0.2.0 0.0.0.255"
+       ],
+       ", then permit everything else. The order matters because the Guest block is part of the wider range."
+      ]
+     },
+     {
+      "x": [
+       [
+        "a",
+        "Lab 12",
+        "#lab-dhcp"
+       ],
+       ": the pools use the ranges in the table above. Never create a pool that covers the addresses the provider's box hands out."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "warn",
+    "title": "Guest DNS and the access list",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "The lab 11 rule that denies the whole home range also blocks the provider's box, which is the usual DNS server. Give the Guest pool a public DNS service so that name lookups go out to the internet. A filtering DNS service works well here, and it shows how whoever runs DHCP decides which DNS a whole VLAN uses."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "h3",
+    "text": "What this is not"
+   },
+   {
+    "t": "ul",
+    "items": [
+     {
+      "x": [
+       [
+        "b",
+        "Not how an office does it."
+       ],
+       " A real network has a router or firewall that knows every VLAN, and each VLAN gets its own full range such as 10.10.20.0/24. This workaround exists because a home internet box cannot be told about extra networks."
+      ]
+     },
+     {
+      "x": [
+       [
+        "b",
+        "Not isolated by default."
+       ],
+       " The switch routes between all of these VLANs and the main network. Separation comes from the access lists in ",
+       [
+        "a",
+        "lab 11",
+        "#lab-acl"
+       ],
+       "."
+      ]
+     },
+     {
+      "x": [
+       [
+        "b",
+        "Not roomy."
+       ],
+       " Five devices per VLAN. A sixth gets no address."
+      ]
+     },
+     {
+      "x": [
+       [
+        "b",
+        "Tied to the provider's box."
+       ],
+       " If its DHCP range is ever changed to include the borrowed addresses, the two hand out the same ones."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "qa",
+    "q": "Why can a static route on the switch not fix this?",
+    "body": [
+     {
+      "t": "p",
+      "x": [
+       "Because the switch's table is already right. It knows the lab network is attached to it and that everything else goes to the provider's box. The missing entry is in the provider's box, which has to decide where to send the reply. A static route only instructs the device it is configured on."
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
   "id": "lab-basics",
   "title": "Find your way around",
   "lab": "N01",
