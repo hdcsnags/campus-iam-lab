@@ -41,6 +41,7 @@ Verified 2026-12-28 against the linked documentation. "Matches" means the modell
 | Access lists, routing, DHCP server | Cisco | C-ADMIN | First match wins, deny at the end | Same, on VLAN interfaces, for ping tests | No IPv6 or MAC lists | N11, N12 | Simplified |
 | QoS, spanning tree, LAG, mirroring, IGMP, PoE schedules | Cisco | C-ADMIN | Affect live traffic | Configuration and status only | The lab has no traffic, so it cannot show the effect | N05, N09, N14, N16 | Simplified |
 | Firmware upgrade | Cisco | C-ADMIN | Two images, swap, reboot | Same steps with an invented version | The handbook chapter was not tested on a real switch | N15 | Simplified |
+| ARP Proxy for lab VLANs on a home network | Cisco | C-ADMIN, C-CLI | Answers ARP for addresses routed through another interface | Not simulated. The handbook chapter describes it and its commands are copy-only | Tested on a real CBS350 from the switch itself, not with a client device. Addresses in the chapter are stand-ins | None | Simplified |
 
 ## How closely the consoles match
 
